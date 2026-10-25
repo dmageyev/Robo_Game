@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Структури даних: купи та LRU-кеш</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111827;
+      --panel: #1f2937;
+      --panel-soft: #273449;
+      --text: #f3f4f6;
+      --muted: #c1cad8;
+      --accent: #fbbf24;
+      --blue: #67e8f9;
+      --green: #86efac;
+      --red: #fca5a5;
+      --border: #46546a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 80% 10%, #263b5b 0, transparent 34rem),
+        var(--bg);
+    }
+
+    button { font: inherit; }
+
+    .deck {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .topbar, .controls {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 2rem;
+      height: 2rem;
+      place-items: center;
+      border-radius: .65rem;
+      color: #111827;
+      background: var(--accent);
+    }
+
+    .top-actions, .controls { display: flex; align-items: center; }
+    .top-actions { gap: .6rem; }
+
+    .icon-button, .nav-button {
+      min-height: 2.7rem;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      color: var(--text);
+      background: var(--panel);
+      cursor: pointer;
+    }
+
+    .icon-button { padding: .55rem .85rem; }
+    .nav-button { padding: .65rem 1rem; }
+    .icon-button:hover, .nav-button:hover { border-color: var(--accent); }
+    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    main {
+      width: min(1180px, 100%);
+      margin: auto;
+      padding: 1rem 1.5rem 2rem;
+      display: grid;
+      align-items: center;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      min-height: min(69vh, 690px);
+      padding: clamp(1.5rem, 5vw, 4.5rem);
+      border: 1px solid #36445a;
+      border-radius: 1.5rem;
+      background: linear-gradient(145deg, rgb(31 41 55 / 96%), rgb(24 34 50 / 96%));
+      box-shadow: 0 24px 75px rgb(0 0 0 / 25%);
+      animation: appear .25s ease-out;
+    }
+
+    .slide.active { display: flex; flex-direction: column; justify-content: center; }
+    @keyframes appear { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .eyebrow {
+      margin: 0 0 .8rem;
+      color: var(--blue);
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 850px; margin-bottom: 1.25rem; font-size: clamp(2.6rem, 7vw, 5.8rem); line-height: 1.02; letter-spacing: -.045em; }
+    h2 { max-width: 900px; margin-bottom: 1.6rem; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.08; letter-spacing: -.03em; }
+    h3 { margin-bottom: .55rem; font-size: 1.18rem; }
+    p, li { color: var(--muted); font-size: clamp(1rem, 2vw, 1.25rem); line-height: 1.55; }
+    strong { color: var(--text); }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { color: var(--accent); }
+    pre {
+      overflow-x: auto;
+      margin: .8rem 0 0;
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--border);
+      border-radius: .85rem;
+      color: #e5e7eb;
+      background: #111827;
+      font-size: clamp(.82rem, 1.55vw, 1rem);
+      line-height: 1.55;
+    }
+
+    .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
+    .accent { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      padding: 1.15rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: rgb(39 52 73 / 70%);
+    }
+    .card p:last-child { margin-bottom: 0; }
+    .tag {
+      display: inline-block;
+      margin-bottom: .65rem;
+      padding: .28rem .65rem;
+      border-radius: 99px;
+      color: #13202c;
+      background: var(--blue);
+      font-size: .8rem;
+      font-weight: 800;
+    }
+    .tag.yellow { background: var(--accent); }
+    .tag.green { background: var(--green); }
+
+    .callout {
+      margin-top: 1.2rem;
+      padding: 1rem 1.2rem;
+      border-left: 4px solid var(--accent);
+      border-radius: 0 .8rem .8rem 0;
+      color: var(--muted);
+      background: rgb(251 191 36 / 9%);
+      font-size: 1.05rem;
+      line-height: 1.5;
+    }
+
+    .heap-visual, .queue-visual, .cache-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .65rem;
+      flex-wrap: wrap;
+      margin: 1.4rem 0;
+    }
+    .heap-node, .queue-item, .cache-item {
+      min-width: 3.25rem;
+      padding: .7rem .85rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      color: var(--text);
+      background: #26364c;
+      text-align: center;
+      font-weight: 800;
+    }
+    .heap-node.root { color: #18202c; border-color: var(--accent); background: var(--accent); }
+    .arrow { color: var(--blue); font-size: 1.5rem; }
+    .cache-item.old { border-style: dashed; color: var(--red); }
+    .cache-item.recent { border-color: var(--green); }
+
+    .quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .quiz-options button {
+      padding: .9rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      color: var(--text);
+      background: #26364c;
+      text-align: left;
+      cursor: pointer;
+    }
+    .quiz-options button:hover { border-color: var(--blue); }
+    .quiz-feedback { min-height: 2rem; margin: .9rem 0 0; font-weight: 700; }
+    .quiz-feedback.correct { color: var(--green); }
+    .quiz-feedback.incorrect { color: var(--red); }
+    .answer {
+      display: none;
+      margin-top: .75rem;
+      padding: .8rem 1rem;
+      border-radius: .75rem;
+      color: var(--green);
+      background: rgb(134 239 172 / 10%);
+    }
+    .answer.visible { display: block; }
+
+    .teacher-notes {
+      display: none;
+      margin-top: 1.5rem;
+      padding: .9rem 1rem;
+      border: 1px dashed #7c6d3b;
+      border-radius: .8rem;
+      color: #fde68a;
+      background: rgb(251 191 36 / 7%);
+      font-size: .95rem;
+      line-height: 1.5;
+    }
+    body.show-notes .teacher-notes { display: block; }
+    .teacher-notes strong { color: #fde68a; }
+
+    .progress-area { flex: 1; max-width: 360px; }
+    .progress-label { margin-bottom: .4rem; color: var(--muted); font-size: .85rem; text-align: center; }
+    .progress-track { height: .4rem; overflow: hidden; border-radius: 99px; background: #334155; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .2s ease; }
+    .slide-count { min-width: 4.5rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+    .controls { justify-content: center; }
+    .controls-inner { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .hint { color: #8290a5; font-size: .82rem; }
+
+    @media (max-width: 700px) {
+      .topbar, .controls { padding-inline: 1rem; }
+      main { padding: .5rem 1rem 1rem; }
+      .slide { min-height: 75vh; padding: 1.5rem; border-radius: 1rem; }
+      .grid, .grid.three, .quiz-options { grid-template-columns: 1fr; }
+      .hint { display: none; }
+      .brand { font-size: .78rem; }
+      .icon-button { padding: .5rem .65rem; font-size: .85rem; }
+      .progress-area { max-width: 140px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">Py</span> PYTHON · УРОК 8</div>
+      <div class="top-actions">
+        <button class="icon-button" id="notes-toggle" type="button" aria-pressed="false" aria-label="Показати нотатки викладача">Нотатки викладача</button>
+      </div>
+    </header>
+
+    <main id="slides" aria-live="polite">
+      <section class="slide active" aria-labelledby="title-1">
+        <p class="eyebrow">Структури даних · Урок 8</p>
+        <h1 id="title-1">Як знайти важливе <span class="accent">швидше?</span></h1>
+        <p class="lead">Купи допоможуть швидко дістати найважливіше, а LRU-кеш — не рахувати те саме знову.</p>
+        <div class="callout"><strong>Стартове питання:</strong> у черзі на атракціоні кого запускаємо першим — того, хто прийшов першим, чи того, у кого VIP-квиток?</div>
+        <aside class="teacher-notes"><strong>Хук, 1 хв:</strong> попросіть клас назвати знайомі черги з пріоритетом: швидка допомога, завдання комп’ютера, ігровий матчмейкінг. Підкресліть: структура даних — це спосіб організувати дії, а не просто «контейнер».</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-2">
+        <p class="eyebrow">Після уроку ти зможеш</p>
+        <h2 id="title-2">Дві задачі — два інструменти</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">heapq</span>
+            <h3>Пріоритети та топ-k</h3>
+            <p>Діставати найменший елемент і знаходити кілька найкращих, не сортуючи весь потік.</p>
+          </article>
+          <article class="card">
+            <span class="tag green">OrderedDict + LRU</span>
+            <h3>Пам’ятати недавнє</h3>
+            <p>Зберігати корисні результати й прибирати ті, до яких давно не зверталися.</p>
+          </article>
+        </div>
+        <div class="callout"><strong>Швидке пригадування:</strong> що означає, коли алгоритм має складність <code>O(n)</code>?</div>
+        <aside class="teacher-notes"><strong>Активне пригадування, 1 хв:</strong> дайте учням 20 секунд на відповідь сусіду. Очікувана ідея: час зростає приблизно пропорційно кількості елементів n.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-3">
+        <p class="eyebrow">Частина 1 · heapq</p>
+        <h2 id="title-3">Купа — як піраміда пріоритетів</h2>
+        <p>У <strong>мін-купі</strong> найменший елемент стоїть на вершині. Далі кожен батько не більший за своїх дітей.</p>
+        <div class="heap-visual" role="img" aria-label="Мін-купа: на вершині 2, нижче 5 і 4">
+          <span class="heap-node root">2</span><span class="arrow">→</span>
+          <span class="heap-node">5</span><span class="heap-node">4</span>
+          <span class="arrow">→</span><span class="heap-node">8</span><span class="heap-node">7</span>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> на шкільному ярмарку першими обслуговують того, хто має найменший номерок терміновості. Куча швидко знаходить вершину, але не обіцяє, що весь список уже відсортований.</div>
+        <aside class="teacher-notes"><strong>Візуалізація:</strong> запропонуйте учням руками показати «вершину» та дітей. Важлива межа: heap — не повністю відсортований список; гарантується лише порядок батько-дитина.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-4">
+        <p class="eyebrow">Перевір своє передбачення</p>
+        <h2 id="title-4">Яка операція поверне найменше число?</h2>
+        <p>Маємо купу <code>[2, 5, 4, 8, 7]</code>. Що буде результатом <code>heappop</code>?</p>
+        <div class="quiz-options" data-answer="2" data-explanation="У мін-купі найменший елемент завжди стоїть на heap[0].">
+          <button type="button" data-choice="5">5 — перше число після кореня</button>
+          <button type="button" data-choice="2">2 — елемент на вершині</button>
+          <button type="button" data-choice="7">7 — останній доданий елемент</button>
+          <button type="button" data-choice="all">Усі числа — купа ж відсортована</button>
+        </div>
+        <p class="quiz-feedback" aria-live="polite"></p>
+        <aside class="teacher-notes"><strong>Міні-голосування:</strong> нехай кожен спершу обере варіант, і тільки потім натискає. Якщо хтось обрав «усі числа відсортовані», поверніться до попередньої аналогії.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-5">
+        <p class="eyebrow">Операції та ціна</p>
+        <h2 id="title-5">Купа не сортує все — вона швидко оновлює вершину</h2>
+        <div class="grid three">
+          <article class="card"><span class="tag">O(n)</span><h3><code>heapify</code></h3><p>Перетворити готовий список на купу.</p></article>
+          <article class="card"><span class="tag yellow">O(log n)</span><h3><code>heappush</code></h3><p>Додати елемент і відновити порядок.</p></article>
+          <article class="card"><span class="tag yellow">O(log n)</span><h3><code>heappop</code></h3><p>Забрати вершину й відновити порядок.</p></article>
+        </div>
+        <pre><code>import heapq
+
+tasks = [(2, "Звіт"), (1, "Важливий баг"), (3, "Лист")]
+heapq.heapify(tasks)
+heapq.heappush(tasks, (0, "Терміново!"))
+
+priority, task = heapq.heappop(tasks)
+print(task)  # Терміново!</code></pre>
+        <aside class="teacher-notes"><strong>Живе кодування:</strong> запропонуйте передбачити вивід ще до запуску. Поясніть, що кортежі Python порівнюються зліва направо: спершу за номером пріоритету.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-6">
+        <p class="eyebrow">Практична задача · топ-k</p>
+        <h2 id="title-6">Знайти топ-3 без повного рейтингу</h2>
+        <p>Уяви, що гра надсилає мільйони результатів, а нам потрібні лише <strong>три найкращі</strong>.</p>
+        <div class="grid">
+          <article class="card">
+            <span class="tag yellow">Повне сортування</span>
+            <p>Упорядкувати всі <code>n</code> результатів: приблизно <code>O(n log n)</code>; треба зберігати весь список.</p>
+          </article>
+          <article class="card">
+            <span class="tag green">Мала купа</span>
+            <p>Тримати лише <code>k</code> кандидатів: <code>O(n log k)</code> часу та <code>O(k)</code> додаткової пам’яті.</p>
+          </article>
+        </div>
+        <pre><code>import heapq
+
+def top_k_products(filename, k):
+    if k &lt;= 0:
+        return []
+
+    best = []
+    with open(filename, encoding="utf-8") as file:
+        for line in file:
+            name, count = line.split()
+            item = (int(count), name)
+            if len(best) &lt; k:
+                heapq.heappush(best, item)
+            else:
+                heapq.heappushpop(best, item)
+
+    return sorted(best, reverse=True)</code></pre>
+        <aside class="teacher-notes"><strong>Парне обговорення, 2 хв:</strong> де в грі, спорті чи соцмережі потрібен топ-k? Попросіть пояснити не лише «швидше», а й чому достатньо пам’ятати k елементів. Код припускає, що кожен рядок має назву без пробілів і ціле число.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-7">
+        <p class="eyebrow">Не переплутай</p>
+        <h2 id="title-7">Два методи — різний порядок дій</h2>
+        <div class="grid">
+          <article class="card">
+            <span class="tag">спочатку додати</span>
+            <h3><code>heappushpop(heap, x)</code></h3>
+            <p>Додає <code>x</code> і повертає найменший елемент. Якщо новий елемент найменший, може повернути саме його.</p>
+          </article>
+          <article class="card">
+            <span class="tag yellow">спочатку забрати</span>
+            <h3><code>heapreplace(heap, x)</code></h3>
+            <p>Забирає стару вершину, потім додає <code>x</code>. Навіть дуже малий <code>x</code> залишиться в купі.</p>
+          </article>
+        </div>
+        <div class="callout"><strong>Уяви:</strong> чи приймаємо нового гравця лише якщо він кращий за найгіршого у топі? Для такого фільтру зручно думати про <code>heappushpop</code>.</div>
+        <aside class="teacher-notes"><strong>Перевірка розуміння:</strong> нехай купа містить [4, 7, 9], а x = 1. Попросіть клас спрогнозувати, що залишиться після кожної операції.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-8">
+        <p class="eyebrow">Дані вже відсортовані?</p>
+        <h2 id="title-8"><code>heapq.merge</code> зливає потоки на ходу</h2>
+        <p>Це як об’єднати дві впорядковані черги, що рухаються за часом: беремо наступний найраніший запис, а не будуємо величезний список наперед.</p>
+        <pre><code>import heapq
+
+morning = ["08:10 A", "08:30 C"]
+afternoon = ["08:20 B", "08:40 D"]
+
+for entry in heapq.merge(morning, afternoon):
+    print(entry)</code></pre>
+        <div class="callout"><strong>Вивід:</strong> 08:10 A → 08:20 B → 08:30 C → 08:40 D<br><strong>Умова:</strong> кожне джерело вже має бути відсортоване.</div>
+        <aside class="teacher-notes"><strong>Аналогія:</strong> два списки учнів за абеткою — можна зливати, порівнюючи лише по одному поточному імені. Зверніть увагу: merge повертає ітератор, не створює одразу весь новий список.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-9">
+        <p class="eyebrow">Частина 2 · OrderedDict і LRU</p>
+        <h2 id="title-9">Кеш — як стіл, де найпотрібніше під рукою</h2>
+        <p>Кеш зберігає вже обчислене. <code>OrderedDict</code> допомагає пам’ятати порядок використання.</p>
+        <pre><code>from collections import OrderedDict
+
+recent = OrderedDict()
+recent["пісня"] = "трек"
+recent["рівень"] = "карта"
+
+recent.move_to_end("пісня")       # щойно використовували
+oldest = recent.popitem(last=False)  # найдавніший</code></pre>
+        <div class="callout"><strong>Аналогія:</strong> в активній грі відкриті вкладки на робочому столі: нові й щойно використані — ближче, застарілі — першими прибираємо.</div>
+        <aside class="teacher-notes"><strong>Важливе уточнення:</strong> звичайний dict також зберігає порядок вставки в сучасному Python, але OrderedDict має зручне переміщення елементів і вилучення з потрібного кінця.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-10">
+        <p class="eyebrow">Правило LRU</p>
+        <h2 id="title-10">Least Recently Used: давно не потрібно — час звільнити місце</h2>
+        <div class="cache-visual" role="img" aria-label="Кеш від найдавнішого до щойно використаного: A, C, B">
+          <span class="cache-item old">A · давно</span><span class="arrow">→</span>
+          <span class="cache-item">C</span><span class="arrow">→</span>
+          <span class="cache-item recent">B · щойно</span>
+        </div>
+        <div class="grid">
+          <article class="card"><h3>Знайшли ключ?</h3><p>Повернути значення та перемістити його в кінець: тепер воно «найсвіжіше».</p></article>
+          <article class="card"><h3>Місця більше немає?</h3><p>Видалити перший ключ — той, до якого найдовше не зверталися.</p></article>
+        </div>
+        <div class="callout"><strong>Запам’ятай:</strong> LRU не видаляє найменше значення чи найстаріше за датою створення. Воно прибирає найменш <em>недавно використане</em>.</div>
+        <aside class="teacher-notes"><strong>Рольова міні-гра:</strong> троє учнів — це місця кешу. Називайте «запити» A, B, C: дитина з названою літерою переходить у кінець. Для нового D витісняється той, хто довше чекав.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-11">
+        <p class="eyebrow">Декоратор кешу</p>
+        <h2 id="title-11">Фібоначчі: не рахуй знайоме двічі</h2>
+        <p>Декоратор — це «обгортка»: перед запуском функції перевіряє, чи є відповідь у кеші.</p>
+        <pre><code>@lru_cache_decorator(capacity=3)
+def fib(n):
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)</code></pre>
+        <div class="grid three">
+          <article class="card"><span class="tag">CACHE HIT</span><p>Знайшли готову відповідь — повертаємо її.</p></article>
+          <article class="card"><span class="tag green">CACHE ADD</span><p>Не знайшли — обчислюємо і зберігаємо.</p></article>
+          <article class="card"><span class="tag yellow">CACHE EVICT</span><p>Переповнено — прибираємо найдавнішу.</p></article>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> замість щоразу розв’язувати той самий приклад, дістаємо відповідь із власного зошита.</div>
+        <aside class="teacher-notes"><strong>Покажіть кроки:</strong> порівняйте обчислення fib(5) без кешу та з ним. У прикладі з дуже малою місткістю (3) частина значень може витіснятися — кеш не робить кожен виклик автоматично миттєвим. Якщо функція залежить від kwargs, ключ кешу має включати і позиційні, і іменовані аргументи.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-12">
+        <p class="eyebrow">Підсумкова перевірка</p>
+        <h2 id="title-12">Що обереш для цієї задачі?</h2>
+        <div class="quiz-options" data-answer="heap" data-explanation="Для невеликого топ-k купа тримає лише k кандидатів замість сортування всіх даних.">
+          <button type="button" data-choice="sort">Відсортувати мільйони чисел, щоб узяти топ-5</button>
+          <button type="button" data-choice="heap">Зберігати лише 5 кандидатів у купі</button>
+        </div>
+        <p class="quiz-feedback" aria-live="polite"></p>
+        <div class="callout"><strong>Квиток на вихід:</strong> 1) поясни купу одним реченням; 2) що саме витісняє LRU; 3) наведи ситуацію, де важливий топ-k.</div>
+        <aside class="teacher-notes"><strong>Формувальне оцінювання:</strong> попросіть кожного дати коротку відповідь на папірці або в чаті. Якщо плутають heap з повним сортуванням чи LRU з «найстарішим за часом», почніть наступний урок із короткого повторення.</aside>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <div class="controls-inner">
+        <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
+        <div class="progress-area">
+          <div class="progress-label" id="progress-label">Слайд 1 з 12</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+        <span class="hint">Клавіші ← → · Home · End</span>
+        <button class="nav-button" id="next" type="button" aria-label="Наступний слайд">Далі →</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const previous = document.querySelector("#previous");
+      const next = document.querySelector("#next");
+      const progressLabel = document.querySelector("#progress-label");
+      const progressBar = document.querySelector('[role="progressbar"]');
+      const progressFill = document.querySelector("#progress-fill");
+      const notesToggle = document.querySelector("#notes-toggle");
+      let current = 0;
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, position) => {
+          slide.classList.toggle("active", position === current);
+          slide.setAttribute("aria-hidden", position === current ? "false" : "true");
+        });
+        progressLabel.textContent = `Слайд ${current + 1} з ${slides.length}`;
+        progressBar.setAttribute("aria-valuenow", String(current + 1));
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${slides[current].querySelector("h1, h2").textContent.trim()} · Урок 8`;
+      }
+
+      previous.addEventListener("click", () => showSlide(current - 1));
+      next.addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", () => {
+        const visible = document.body.classList.toggle("show-notes");
+        notesToggle.setAttribute("aria-pressed", String(visible));
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") showSlide(current + 1);
+        if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(current - 1);
+        if (event.key === "Home") showSlide(0);
+        if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      document.querySelectorAll(".quiz-options").forEach((quiz) => {
+        const feedback = quiz.parentElement.querySelector(".quiz-feedback");
+        quiz.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const correct = button.dataset.choice === quiz.dataset.answer;
+            feedback.textContent = correct
+              ? `Так! ${quiz.dataset.explanation}`
+              : `Спробуй ще раз. Підказка: ${quiz.dataset.explanation}`;
+            feedback.className = `quiz-feedback ${correct ? "correct" : "incorrect"}`;
+          });
+        });
+      });
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
