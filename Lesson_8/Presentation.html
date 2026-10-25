@@ -160,6 +160,8 @@
     .explain + .callout { margin-top: .8rem; padding: .7rem 1rem; font-size: .98rem; }
     .slide:has(.explain) h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3.6vw, 2.6rem); }
     .slide:has(#rev-4) .grid + .grid { margin-top: .75rem; }
+    .slide:has(#intro-3) h2, .slide:has(#intro-3) .eyebrow { margin-bottom: .6rem; }
+    .slide:has(#intro-3) .card { padding: .8rem 1rem; }
     .code-slide pre { font-size: clamp(.95rem, 1.9vw, 1.2rem); }
     .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
     .accent { color: var(--accent); }
@@ -300,6 +302,45 @@
         <p class="lead">Створимо проєкти з уроку: розумну чергу задач, рейтинг товарів і кеш, який пам’ятає недавнє.</p>
         <div class="callout"><strong>Стартове питання:</strong> якщо комп’ютер має багато задач, як визначити, яку виконувати наступною?</div>
         <aside class="teacher-notes"><strong>Хук, 1 хв:</strong> попросіть клас назвати знайомі черги з пріоритетом: швидка допомога, завдання комп’ютера, ігровий матчмейкінг. Підкресліть: структура даних — це спосіб організувати дії, а не просто «контейнер».</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="intro-1">
+        <p class="eyebrow">Знайомство · 1 з 3</p>
+        <h2 id="intro-1">Що таке модуль <code>heapq</code>?</h2>
+        <p><code>heapq</code> — інструмент для роботи з <strong>двійковою купою</strong> (binary heap). Простими словами: він дає змогу мати список, у якому найменший елемент завжди стоїть на першому місці — під індексом <code>0</code>.</p>
+        <p>Коли ти додаєш або забираєш елементи, купа сама перебудовується так, щоб «мінімум» залишався на початку. У Python це <strong>Min-Heap</strong> — купа мінімуму.</p>
+        <div class="callout"><strong>Аналогія — черга до лікаря:</strong> у звичайній черзі (список) усі стоять за часом приходу. У приймальному відділенні правила інші: першим іде той, у кого найвищий пріоритет — наприклад, найважча травма. <code>heapq</code> працює саме так: кидай задачі в довільному порядку, а куча першим видасть елемент із найменшим значенням (найвищим пріоритетом).</div>
+        <aside class="teacher-notes"><strong>Хук:</strong> спитайте клас, хто в лікарні заходить першим і чому. Підкресліть: купа — не відсортований список, а «черга з пріоритетами», де гарантовано лише одне — найменший нагорі.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="intro-2">
+        <p class="eyebrow">Знайомство · 2 з 3</p>
+        <h2 id="intro-2">Як із цим працювати: 4 головні функції</h2>
+        <p>Спеціальний клас створювати не треба: ти береш звичайний список Python і керуєш ним через функції модуля <code>heapq</code>.</p>
+        <div class="explain">
+          <div class="row"><code>heapq.heappush(heap, item)</code><p>Додає елемент у купу й автоматично її перебудовує.</p></div>
+          <div class="row"><code>heapq.heappop(heap)</code><p>Видаляє та повертає найменший елемент. Купа одразу перебудовується.</p></div>
+          <div class="row"><code>heapq.heapify(list)</code><p>Бере вже готовий звичайний список і швидко перетворює його на купу.</p></div>
+          <div class="row"><code>heapq.heappushpop(heap, item)</code><p>Додає новий елемент і одразу повертає мінімальний — ефективніше, ніж дві окремі функції.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> уяви мішок із картками-завданнями. <code>heapify</code> — швидко розкласти картки так, щоб найтерміновіша лежала зверху; <code>heappush</code> — кинути нову картку; <code>heappop</code> — забрати найтерміновішу.</div>
+        <aside class="teacher-notes"><strong>Далі:</strong> ці функції розбираються на практичних проєктах нижче. Складність: heappush/heappop — O(log N), heapify — O(N).</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="intro-3">
+        <p class="eyebrow">Знайомство · 3 з 3</p>
+        <h2 id="intro-3">Чому не просто <code>.sort()</code>?</h2>
+        <div class="grid">
+          <article class="card"><span class="tag yellow">Список + sort()</span><p>Додав елемент — треба знову сортувати весь список. Сортування повільне: <code>O(N log N)</code>.</p></article>
+          <article class="card"><span class="tag green">Купа heapq</span><p><code>heappush</code> і <code>heappop</code> швидкі: <code>O(log N)</code>. Купа не сортує все, а стежить лише за тим, щоб лідер був на початку.</p></article>
+        </div>
+        <h3 style="margin:.9rem 0 .5rem">Де це використовують</h3>
+        <div class="grid three">
+          <article class="card"><p><strong>Навігатори:</strong> пошук найкоротшого шляху (алгоритм Дейкстри).</p></article>
+          <article class="card"><p><strong>Планувальники задач:</strong> система обирає зі сотень задач ту, що з найвищим пріоритетом.</p></article>
+          <article class="card"><p><strong>Топ-k:</strong> найменші чи найбільші елементи великого масиву — <code>nsmallest</code> і <code>nlargest</code>.</p></article>
+        </div>
+        <aside class="teacher-notes"><strong>Аналогія:</strong> замість того щоб щоразу перебудовувати весь рейтинг школи, ми просто стежимо, хто зараз перший.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-2">
@@ -825,8 +866,8 @@ print(fib(5))</code></pre>
       <div class="controls-inner">
         <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
         <div class="progress-area">
-          <div class="progress-label" id="progress-label">Слайд 1 з 34</div>
-          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="34" aria-valuenow="1">
+          <div class="progress-label" id="progress-label">Слайд 1 з 37</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="37" aria-valuenow="1">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
         </div>
