@@ -102,7 +102,7 @@
       display: none;
       width: 100%;
       min-height: min(69vh, 690px);
-      padding: clamp(1.5rem, 5vw, 4.5rem);
+      padding: clamp(1.25rem, 3.5vw, 2.75rem);
       max-height: calc(100vh - 140px);
       overflow-y: auto;
       border: 1px solid #f2d6bd;
@@ -144,6 +144,7 @@
       line-height: 1.55;
     }
 
+    .code-slide pre { font-size: clamp(.95rem, 1.9vw, 1.2rem); }
     .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
     .accent { color: var(--accent); }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -345,12 +346,19 @@
       <section class="slide" aria-labelledby="title-5">
         <p class="eyebrow">Операції та ціна</p>
         <h2 id="title-5">Проєкт 1 · черга задач за пріоритетом</h2>
-        <p>Це приклад із `Notes.md`: менший номер означає терміновішу задачу. Ми перетворюємо список на купу, додаємо задачу й щоразу беремо найтерміновішу.</p>
+        <p>Менший номер означає терміновішу задачу. Ми перетворюємо список на купу, додаємо задачу й щоразу беремо найтерміновішу.</p>
         <div class="grid three">
           <article class="card"><span class="tag">O(n)</span><h3><code>heapify</code></h3><p>Перетворити готовий список на купу.</p></article>
           <article class="card"><span class="tag yellow">O(log n)</span><h3><code>heappush</code></h3><p>Додати елемент і відновити порядок.</p></article>
           <article class="card"><span class="tag yellow">O(log n)</span><h3><code>heappop</code></h3><p>Забрати вершину й відновити порядок.</p></article>
         </div>
+        <div class="callout"><strong>Підготуй:</strong> створи проєкт у PyCharm і файл <code>heaps_q.py</code>. Наступний слайд — код для цього файла.</div>
+        <aside class="teacher-notes"><strong>Підготовка:</strong> структура проєкту з Notes.md: main.py, heaps_q.py, lru_cache.py, task.py. Кортежі Python порівнюються зліва направо: спершу за номером пріоритету.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-5-code">
+        <p class="eyebrow">Код · heaps_q.py</p>
+        <h2 id="title-5-code">Проєкт 1 · пиши й запускай</h2>
         <pre><code>import heapq
 
 tasks = [
@@ -360,18 +368,20 @@ tasks = [
     (2, "Code review")
 ]
 heapq.heapify(tasks)
+
 heapq.heappush(tasks, (3, "Deploy to prod"))
 
 while tasks:
     priority, task = heapq.heappop(tasks)
     print(f"Pr: {priority} || Task: {task}")</code></pre>
-        <aside class="teacher-notes"><strong>Живе кодування:</strong> запропонуйте передбачити вивід ще до запуску. Поясніть, що кортежі Python порівнюються зліва направо: спершу за номером пріоритету.</aside>
+        <div class="callout"><strong>Передбач:</strong> яка задача надрукується першою? Перевір запуском. Вивід іде від меншого пріоритету до більшого; для однакових пріоритетів порівнюється текст.</div>
+        <aside class="teacher-notes"><strong>Живе кодування:</strong> дайте час передбачити вивід. Очікувано: Pr 1 Fix critical bug, Pr 2 Code review, Pr 2 Send report, Pr 3 Deploy to prod, Pr 4 Email client.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-6">
         <p class="eyebrow">Практична задача · топ-k</p>
         <h2 id="title-6">Проєкт 2 · топ-товари з файла</h2>
-        <p>Прочитай рядки `sales.txt`, де є товар і кількість продажів. Купа зберігає лише <strong>k найкращих</strong> товарів.</p>
+        <p>Прочитай рядки <code>sales.txt</code>, де є товар і кількість продажів. Купа зберігає лише <strong>k найкращих</strong> товарів.</p>
         <div class="grid">
           <article class="card">
             <span class="tag yellow">Повне сортування</span>
@@ -382,11 +392,37 @@ while tasks:
             <p>Тримати лише <code>k</code> кандидатів: <code>O(n log k)</code> часу та <code>O(k)</code> додаткової пам’яті.</p>
           </article>
         </div>
+        <div class="callout"><strong>Як купа обирає топ?</strong> Вона тримає не більше k найбільших товарів. На вершині — найменший із поточного топу. Новий товар менший за вершину — він не потрапить у топ; більший — замінить вершину. Наприкінці сортуємо лише знайдені k товарів для красивого виводу.</div>
+        <aside class="teacher-notes"><strong>Обговорення:</strong> чому достатньо пам’ятати лише k елементів? Код і дані для проєкту — на наступних слайдах.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-6-data">
+        <p class="eyebrow">Дані · sales.txt</p>
+        <h2 id="title-6-data">Проєкт 2 · спочатку створи файл із продажами</h2>
+        <p>Збережи поруч зі скриптом файл <code>sales.txt</code>: у кожному рядку назва товару, пробіл і кількість продажів.</p>
+        <pre><code>TV 500
+Laptop 1200
+Phone 900
+Headphones 400
+Tablet 750
+Camera 600
+Speaker 300
+Smartwatch 950
+Monitor 800
+Printer 450
+Router 350</code></pre>
+        <div class="callout"><strong>Передбач:</strong> які три товари мають потрапити в топ? Відповідь перевіриш після запуску коду.</div>
+        <aside class="teacher-notes"><strong>Очікуваний топ-3:</strong> Laptop 1200, Smartwatch 950, Phone 900. Назви товарів без пробілів — код розраховує на цей формат.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-6-code">
+        <p class="eyebrow">Код · task.py</p>
+        <h2 id="title-6-code">Проєкт 2 · функція top_k_products</h2>
         <pre><code>import heapq
 
 def top_k_products(filename, k):
     heap = []
-    with open(filename, "r") as f:
+    with open(filename, 'r') as f:
         for line in f:
             name, count = line.strip().split()
             count = int(count)
@@ -398,11 +434,13 @@ def top_k_products(filename, k):
 
     return sorted(heap, key=lambda x: x[0], reverse=True)
 
-top_products = top_k_products("sales.txt", 3)
-for count, name in top_products:
-    print(f"{name}: {count}")</code></pre>
-        <div class="callout"><strong>Як купа обирає топ?</strong> Вона тримає не більше k найбільших товарів. На вершині — найменший із поточного топу. Новий товар менший за вершину — він не потрапить у топ; більший — замінить вершину. Наприкінці сортуємо лише знайдені k товарів для красивого виводу.</div>
-        <aside class="teacher-notes"><strong>Практика:</strong> нехай учні створять `sales.txt` з товарами з `Notes.md`, запустять функцію та змінять k. Обговоріть, що купа зберігає не більше k записів. Код розрахований на формат «назва без пробілів, число».</aside>
+
+if __name__ == "__main__":
+    top_products = top_k_products('sales.txt', 3)
+    for count, name in top_products:
+        print(f"{name}: {count}")</code></pre>
+        <div class="callout"><strong>Спробуй:</strong> зміни <code>3</code> на <code>5</code> і подивись, як зміниться рейтинг.</div>
+        <aside class="teacher-notes"><strong>Практика:</strong> нехай учні запустять функцію та змінять k. Підкресліть: у купі ніколи не більше k записів.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-7">
@@ -428,6 +466,13 @@ for count, name in top_products:
         <p class="eyebrow">Дані вже відсортовані?</p>
         <h2 id="title-8">Проєкт 3 · об’єднуємо відсортовані логи</h2>
         <p>Це як об’єднати дві впорядковані черги, що рухаються за часом: беремо наступний найраніший запис, а не будуємо величезний список наперед.</p>
+        <div class="callout"><strong>Умова:</strong> кожен вхідний лог уже має бути відсортований. <code>heapq.merge</code> повертає ітератор і бере по одному найменшому поточному запису.</div>
+        <aside class="teacher-notes"><strong>Аналогія:</strong> два списки учнів за абеткою — можна зливати, порівнюючи лише по одному поточному імені. Merge не створює одразу весь новий список.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-8-code">
+        <p class="eyebrow">Код · main.py</p>
+        <h2 id="title-8-code">Проєкт 3 · злиття логів</h2>
         <pre><code>import heapq
 
 logs1 = ["2025-08-28 A", "2025-08-30 C"]
@@ -435,8 +480,8 @@ logs2 = ["2025-08-29 B", "2025-08-31 D"]
 
 for line in heapq.merge(logs1, logs2):
     print(line)</code></pre>
-        <div class="callout"><strong>Вивід:</strong> записи впорядковані за датою.<br><strong>Умова:</strong> кожен лог має бути відсортований до злиття.</div>
-        <aside class="teacher-notes"><strong>Аналогія:</strong> два списки учнів за абеткою — можна зливати, порівнюючи лише по одному поточному імені. Зверніть увагу: merge повертає ітератор, не створює одразу весь новий список.</aside>
+        <div class="callout"><strong>Очікуваний вивід:</strong> A (28.08) → B (29.08) → C (30.08) → D (31.08). Спробуй додати третій лог.</div>
+        <aside class="teacher-notes"><strong>Перевірка:</strong> що буде, якщо один з логів не відсортований? merge не гарантує глобальний порядок.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-9">
@@ -470,15 +515,39 @@ oldest = recent.popitem(last=False)  # найдавніший</code></pre>
           <article class="card"><span class="tag yellow">Кеш повний</span><p>Видалити першу пару — до неї найдовше не зверталися.</p></article>
         </div>
         <div class="callout"><strong>Важливо:</strong> LRU не видаляє найменше значення чи найдавніше створене. Воно прибирає те, що найдовше не використовували.</div>
-        <div class="callout"><strong>Пройдемо кроки з capacity = 3:</strong> після <code>put(A), put(B), put(C)</code> маємо A → B → C. Виклик <code>get(A)</code> оновлює порядок: B → C → A. Тепер <code>put(D)</code> витіснить B — ключ, яким найдовше не користувалися.</div>
         <aside class="teacher-notes"><strong>Рольова міні-гра:</strong> троє учнів — це місця кешу. Називайте «запити» A, B, C: дитина з названою літерою переходить у кінець. Для нового D витісняється той, хто довше чекав.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-10-steps">
+        <p class="eyebrow">LRU крок за кроком</p>
+        <h2 id="title-10-steps">Хто піде з кешу?</h2>
+        <div class="cache-visual" role="img" aria-label="Порядок кешу після put A, B, C: A, B, C">
+          <span class="cache-item old">A</span><span class="arrow">→</span>
+          <span class="cache-item">B</span><span class="arrow">→</span>
+          <span class="cache-item recent">C</span>
+        </div>
+        <div class="callout"><strong>Пройдемо кроки з capacity = 3:</strong> після <code>put(A), put(B), put(C)</code> маємо A → B → C. Виклик <code>get(A)</code> оновлює порядок: B → C → A. Тепер <code>put(D)</code> витіснить B — ключ, яким найдовше не користувалися.</div>
+        <div class="callout"><strong>Тепер ти:</strong> що станеться, якщо після цього виконати <code>get(C)</code> і <code>put(E)</code>? Хто піде з кешу?</div>
+        <aside class="teacher-notes"><strong>Відповідь:</strong> після put(D) порядок C → A → D; get(C) дає A → D → C; тоді put(E) витіснить A.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-11">
         <p class="eyebrow">Проєкт 4 · реалізуємо LRUCache</p>
-        <h2 id="title-11">Клас кешу з Notes.md</h2>
-        <p>Найсвіжіший ключ стоїть у кінці. Коли кеш уже має <code>capacity</code> елементів, нове значення витісняє перший ключ.</p>
+        <h2 id="title-11">Клас кешу: get і put</h2>
+        <p>Найсвіжіший ключ стоїть у кінці <code>OrderedDict</code>. Коли кеш уже має <code>capacity</code> елементів, нове значення витісняє перший ключ — найдавніше використаний.</p>
+        <div class="grid">
+          <article class="card"><span class="tag">get(key)</span><p>Є ключ — перемістити в кінець і повернути значення. Немає — повернути <code>-1</code>.</p></article>
+          <article class="card"><span class="tag green">put(key, value)</span><p>Оновити або додати пару. Якщо місця немає — прибрати перший ключ через <code>popitem(last=False)</code>.</p></article>
+        </div>
+        <div class="callout"><strong>Підготуй:</strong> файл <code>lru_cache.py</code>. Код класу — на наступному слайді.</div>
+        <aside class="teacher-notes"><strong>Рольова гра:</strong> троє учнів — три місця кешу; називайте ключі, а той, до кого «звернулись», переходить у кінець черги.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-11-code">
+        <p class="eyebrow">Код · lru_cache.py</p>
+        <h2 id="title-11-code">Проєкт 4 · клас LRUCache</h2>
         <pre><code>from collections import OrderedDict
+
 
 class LRUCache:
     def __init__(self, capacity):
@@ -497,15 +566,44 @@ class LRUCache:
         elif len(self.cache) &gt;= self.capacity:
             self.cache.popitem(last=False)
         self.cache[key] = value</code></pre>
-        <aside class="teacher-notes"><strong>Практика:</strong> попросіть учнів створити файл `lru_cache.py`, скопіювати клас і перевірити його послідовністю `put(1, "A")`, `put(2, "B")`, `get(1)`, `put(3, "C")`. Після `get(1)` ключ 2 має бути витіснений.</aside>
+        <aside class="teacher-notes"><strong>Практика:</strong> учні друкують код самі, не копіюють. Зверніть увагу на дві гілки в put: оновлення наявного ключа та витіснення.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-11-test">
+        <p class="eyebrow">Перевірка · lru_cache.py</p>
+        <h2 id="title-11-test">Проєкт 4 · дивимось, кого витіснить кеш</h2>
+        <pre><code>cache = LRUCache(3)
+cache.put(1, "A")
+cache.put(2, "B")
+cache.put(3, "C")
+print(cache.cache)  # (1, 'A'), (2, 'B'), (3, 'C')
+
+cache.get(2)
+cache.put(4, "D")
+print(cache.cache)  # (3, 'C'), (2, 'B'), (4, 'D')</code></pre>
+        <div class="callout"><strong>Питання:</strong> чому зник ключ <code>1</code>, а не <code>3</code>? Бо після <code>get(2)</code> ключ <code>1</code> найдовше не використовувався.</div>
+        <aside class="teacher-notes"><strong>Типова помилка:</strong> учні думають, що видаляється найменший ключ або найстаріший за створенням. Покажіть вплив get(2).</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-decorator">
-        <p class="eyebrow">Проєкт 5 · декоратор із Notes.md</p>
-        <h2 id="title-decorator">Обгортаємо функцію кешем</h2>
-        <p>Декоратор спершу шукає пару аргументів у кеші. Якщо її немає — викликає функцію, записує відповідь і за потреби видаляє найстаріший запис.</p>
+        <p class="eyebrow">Проєкт 5 · декоратор кешу</p>
+        <h2 id="title-decorator">Декоратор — обгортка для функції</h2>
+        <p>Перед викликом функції декоратор перевіряє, чи є відповідь у кеші для таких самих аргументів.</p>
+        <div class="grid three">
+          <article class="card"><span class="tag">CACHE HIT</span><p>Ключ знайдено: ставимо в кінець і повертаємо готовий результат.</p></article>
+          <article class="card"><span class="tag green">CACHE ADD</span><p>Не знайшли — обчислюємо функцію й зберігаємо результат.</p></article>
+          <article class="card"><span class="tag yellow">CACHE EVICT</span><p>Кеш переповнений — видаляємо найдавніше використане.</p></article>
+        </div>
+        <div class="callout"><strong>Ключ кешу:</strong> <code>(args, tuple(sorted(kwargs.items())))</code> об’єднує позиційні та іменовані аргументи. Аргументи мають бути хешованими.</div>
+        <aside class="teacher-notes"><strong>Підготовка:</strong> нагадайте, що декоратор — функція, яка повертає нову функцію. Три повідомлення в консолі показують роботу кешу.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="title-decorator-code">
+        <p class="eyebrow">Код · lru_cache.py</p>
+        <h2 id="title-decorator-code">Проєкт 5 · lru_cache_decorator</h2>
         <pre><code>from collections import OrderedDict
 from functools import wraps
+
 
 def lru_cache_decorator(capacity=5):
     cache = OrderedDict()
@@ -517,35 +615,40 @@ def lru_cache_decorator(capacity=5):
 
             if key in cache:
                 cache.move_to_end(key)
-                return cache[key]
+                result = cache[key]
+                print(f"[CACHE HIT] Key: {key}, Cache: {list(cache.keys())}")
+                return result
 
             result = func(*args, **kwargs)
             cache[key] = result
+
             if len(cache) &gt; capacity:
-                cache.popitem(last=False)
+                removed = cache.popitem(last=False)
+                print(f"[CACHE EVICT] Removed: {removed}")
+
+            print(f"[CACHE ADD] Key: {key}, Cache: {list(cache.keys())}")
             return result
         return wrapper
     return decorator</code></pre>
-        <div class="callout"><strong>Три кроки:</strong> HIT — повернули збережене; MISS — обчислили й додали; переповнення — прибрали найдавніше використане.</div>
-        <aside class="teacher-notes"><strong>Уточнення до оригінального прикладу:</strong> у `Notes.md` декоратор також друкує повідомлення CACHE HIT/ADD/EVICT. Учні можуть додати ці `print` після того, як базова логіка запрацює. Ключ кешу працює для хешованих аргументів.</aside>
+        <aside class="teacher-notes"><strong>Практика:</strong> якщо клас не встигають, дайте каркас з пропусками. Пояснюйте три гілки: HIT, ADD, EVICT.</aside>
       </section>
 
-      <section class="slide" aria-labelledby="title-fib">
+      <section class="slide code-slide" aria-labelledby="title-fib">
         <p class="eyebrow">Застосовуємо декоратор</p>
-        <h2 id="title-fib">Фібоначчі: не рахуй знайоме двічі</h2>
-        <p>Рекурсивний виклик <code>fib(5)</code> кілька разів просить однакові значення, наприклад <code>fib(3)</code>. Кеш пам’ятає вже обчислену відповідь.</p>
+        <h2 id="title-fib">Проєкт 5 · Фібоначчі з кешем</h2>
         <pre><code>@lru_cache_decorator(capacity=3)
 def fib(n):
     if n &lt; 2:
         return n
     return fib(n - 1) + fib(n - 2)
 
+
 print(fib(5))
 print(fib(4))
 print(fib(3))
 print(fib(5))</code></pre>
-        <div class="callout"><strong>Аналогія:</strong> якщо в зошиті вже є відповідь до прикладу, не розв’язуй його наново — просто перевір. Місткість 3 означає, що кеш не може зберігати всі можливі відповіді.</div>
-        <aside class="teacher-notes"><strong>Покажіть кроки:</strong> порівняйте повторні виклики з повідомленнями CACHE HIT/ADD/EVICT із `Notes.md`. Попросіть учнів передбачити, що станеться при повторному `fib(5)`.</aside>
+        <div class="callout"><strong>Аналогія:</strong> якщо в зошиті вже є відповідь до прикладу, не розв’язуй його наново. Подивись у консолі на повідомлення HIT, ADD і EVICT — і передбач, що станеться з повторним <code>fib(5)</code>.</div>
+        <aside class="teacher-notes"><strong>Покажіть кроки:</strong> місткість 3 мала, тож частина значень витісняється — кеш не робить кожен виклик миттєвим. Попросіть передбачити вивід.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-12">
@@ -565,8 +668,8 @@ print(fib(5))</code></pre>
       <div class="controls-inner">
         <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
         <div class="progress-area">
-          <div class="progress-label" id="progress-label">Слайд 1 з 15</div>
-          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="15" aria-valuenow="1">
+          <div class="progress-label" id="progress-label">Слайд 1 з 23</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="23" aria-valuenow="1">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
         </div>
