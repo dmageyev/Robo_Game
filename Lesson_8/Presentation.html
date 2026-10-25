@@ -144,6 +144,21 @@
       line-height: 1.55;
     }
 
+    .explain { display: grid; gap: .4rem; margin-top: 0; }
+    .explain .row {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 1rem;
+      align-items: center;
+      padding: .4rem .8rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      background: #ffffff;
+    }
+    .explain .row code { font-size: clamp(.8rem, 1.5vw, .98rem); overflow-wrap: anywhere; }
+    .explain .row p { margin: 0; font-size: clamp(.85rem, 1.5vw, 1rem); line-height: 1.35; }
+    .explain + .callout { margin-top: .8rem; padding: .7rem 1rem; font-size: .98rem; }
+    .slide:has(.explain) h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3.6vw, 2.6rem); }
     .code-slide pre { font-size: clamp(.95rem, 1.9vw, 1.2rem); }
     .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
     .accent { color: var(--accent); }
@@ -379,6 +394,19 @@ while tasks:
         <aside class="teacher-notes"><strong>Живе кодування:</strong> дайте час передбачити вивід. Очікувано: Pr 1 Fix critical bug, Pr 2 Code review, Pr 2 Send report, Pr 3 Deploy to prod, Pr 4 Email client.</aside>
       </section>
 
+      <section class="slide" aria-labelledby="title-5-explain">
+        <p class="eyebrow">Простими словами · heaps_q.py</p>
+        <h2 id="title-5-explain">Черга в їдальні з номерками терміновості</h2>
+        <div class="explain">
+          <div class="row"><code>(2, "Send report")</code><p>Кортеж: у дужках пара «номер, назва». Номер — пріоритет, чим менший, тим терміновіше.</p></div>
+          <div class="row"><code>heapq.heapify(tasks)</code><p>Розставляє наш список «за правилом купи». Тепер найтерміновіша задача — на першому місці.</p></div>
+          <div class="row"><code>heapq.heappush(tasks, ...)</code><p>Нова задача стає в чергу й сама знаходить своє місце за номером.</p></div>
+          <div class="row"><code>heapq.heappop(tasks)</code><p>Бере першу задачу й видає її. Цикл <code>while tasks</code> працює, поки задачі не закінчаться.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> лікарня швидкої допомоги. Приходить пацієнт із номером терміновості 1 — його приймають першим, навіть якщо інші прийшли раніше. Саме так працює <code>heappop</code>.</div>
+        <aside class="teacher-notes"><strong>Важливо для новачків:</strong> якщо номери однакові (2 і 2), Python порівнює другий елемент кортежа — текст за абеткою: Code review піде перед Send report.</aside>
+      </section>
+
       <section class="slide" aria-labelledby="title-6">
         <p class="eyebrow">Практична задача · топ-k</p>
         <h2 id="title-6">Проєкт 2 · топ-товари з файла</h2>
@@ -444,6 +472,20 @@ if __name__ == "__main__":
         <aside class="teacher-notes"><strong>Практика:</strong> нехай учні запустять функцію та змінять k. Підкресліть: у купі ніколи не більше k записів.</aside>
       </section>
 
+      <section class="slide" aria-labelledby="title-6-explain">
+        <p class="eyebrow">Простими словами · task.py</p>
+        <h2 id="title-6-explain">Подіум на k місць</h2>
+        <div class="explain">
+          <div class="row"><code>for line in f:</code><p>Читаємо файл по одному рядку — як по одному учаснику, що виходить на сцену.</p></div>
+          <div class="row"><code>name, count = line.strip().split()</code><p><code>strip()</code> прибирає зайве, <code>split()</code> ділить «Laptop 1200» на назву та число.</p></div>
+          <div class="row"><code>if len(heap) &lt; k: heappush</code><p>Поки на подіумі є вільні місця — просто додаємо товар.</p></div>
+          <div class="row"><code>else: heappushpop</code><p>Подіум повний: новачок змагається з найслабшим. Сильніший залишається, слабший йде.</p></div>
+          <div class="row"><code>sorted(heap, ..., reverse=True)</code><p>Наприкінці впорядковуємо лише k переможців — від найкращого.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> подіум на 3 місця. На вершині купи — той, хто стоїть на третьому місці (найслабший з топу). Тому перевірити новачка легко: порівнюємо лише з ним.</div>
+        <aside class="teacher-notes"><strong>Чому (count, name), а не (name, count)?</strong> Кортежі порівнюються за першим елементом — нам потрібне порівняння за кількістю продажів.</aside>
+      </section>
+
       <section class="slide" aria-labelledby="title-7">
         <p class="eyebrow">Не переплутай</p>
         <h2 id="title-7">Два методи — різний порядок дій</h2>
@@ -483,6 +525,18 @@ for line in heapq.merge(logs1, logs2):
     print(line)</code></pre>
         <div class="callout"><strong>Очікуваний вивід:</strong> A (28.08) → B (29.08) → C (30.08) → D (31.08). Спробуй додати третій лог.</div>
         <aside class="teacher-notes"><strong>Перевірка:</strong> що буде, якщо один з логів не відсортований? merge не гарантує глобальний порядок.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-8-explain">
+        <p class="eyebrow">Простими словами · main.py</p>
+        <h2 id="title-8-explain">Блискавка для двох списків</h2>
+        <div class="explain">
+          <div class="row"><code>logs1, logs2</code><p>Два списки записів, і кожен уже впорядкований за датою.</p></div>
+          <div class="row"><code>heapq.merge(logs1, logs2)</code><p>Дивиться на перший запис у кожному списку й віддає той, що раніше за датою.</p></div>
+          <div class="row"><code>for line in ...: print(line)</code><p>Отримуємо записи по одному в правильному порядку — новий великий список не створюється.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> дві черги учнів до одних дверей. Біля дверей стоїть вчитель і щоразу пропускає того, хто народився раніше. Так з двох черг виходить одна впорядкована.</div>
+        <aside class="teacher-notes"><strong>Пастка:</strong> merge не сортує. Якщо один зі списків не впорядкований, загальний порядок буде неправильним.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-9">
@@ -570,6 +624,19 @@ class LRUCache:
         <aside class="teacher-notes"><strong>Практика:</strong> учні друкують код самі, не копіюють. Зверніть увагу на дві гілки в put: оновлення наявного ключа та витіснення.</aside>
       </section>
 
+      <section class="slide" aria-labelledby="title-11-explain">
+        <p class="eyebrow">Простими словами · lru_cache.py</p>
+        <h2 id="title-11-explain">Рюкзак з обмеженою кількістю кишень</h2>
+        <div class="explain">
+          <div class="row"><code>OrderedDict()</code><p>Наш рюкзак: предмети лежать у порядку, в якому ними користувалися.</p></div>
+          <div class="row"><code>capacity</code><p>Кількість кишень. Більше предметів не влізе.</p></div>
+          <div class="row"><code>get: move_to_end(key)</code><p>Дістали річ — кладемо назад у найзручніше місце, праворуч. Якщо речі немає, повертаємо <code>-1</code>.</p></div>
+          <div class="row"><code>put: popitem(last=False)</code><p>Кишені повні? Викидаємо річ зліва — нею найдовше не користувалися.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> список «Нещодавні» у телефоні. Відкрив гру — вона стрибнула на початок списку; давно не відкриті програми зникають першими.</div>
+        <aside class="teacher-notes"><strong>Запитання:</strong> чому <code>put</code> для наявного ключа теж робить <code>move_to_end</code>? Бо оновлення — це теж використання.</aside>
+      </section>
+
       <section class="slide code-slide" aria-labelledby="title-11-test">
         <p class="eyebrow">Перевірка · lru_cache.py</p>
         <h2 id="title-11-test">Проєкт 4 · дивимось, кого витіснить кеш</h2>
@@ -634,6 +701,20 @@ def lru_cache_decorator(capacity=5):
         <aside class="teacher-notes"><strong>Практика:</strong> якщо клас не встигають, дайте каркас з пропусками. Пояснюйте три гілки: HIT, ADD, EVICT.</aside>
       </section>
 
+      <section class="slide" aria-labelledby="title-decorator-explain">
+        <p class="eyebrow">Простими словами · lru_cache.py</p>
+        <h2 id="title-decorator-explain">Декоратор — подарункова обгортка</h2>
+        <div class="explain">
+          <div class="row"><code>def lru_cache_decorator(capacity=5)</code><p>Фабрика обгорток: вирішуємо, скільки відповідей запам’ятовувати.</p></div>
+          <div class="row"><code>key = (args, tuple(sorted(kwargs.items())))</code><p>«Етикетка» запиту: з чим саме викликали функцію.</p></div>
+          <div class="row"><code>if key in cache: ... CACHE HIT</code><p>Така етикетка вже є — повертаємо готову відповідь без обчислень.</p></div>
+          <div class="row"><code>result = func(*args, **kwargs)</code><p>Етикетки немає — рахуємо самі й записуємо в кеш (CACHE ADD).</p></div>
+          <div class="row"><code>if len(cache) &gt; capacity: popitem</code><p>Місця не вистачає — прибираємо найдавніше використане (CACHE EVICT).</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> подарункова обгортка. Подарунок (функція) той самий, але обгортка додає нові властивості: перш ніж рахувати, глянь у зошит із відповідями.</div>
+        <aside class="teacher-notes"><strong>Для новачків:</strong> <code>@wraps(func)</code> зберігає ім’я та опис функції, а <code>*args, **kwargs</code> — «будь-які аргументи». Деталі можна пропустити, головне — три гілки.</aside>
+      </section>
+
       <section class="slide code-slide" aria-labelledby="title-fib">
         <p class="eyebrow">Застосовуємо декоратор</p>
         <h2 id="title-fib">Проєкт 5 · Фібоначчі з кешем</h2>
@@ -650,6 +731,18 @@ print(fib(3))
 print(fib(5))</code></pre>
         <div class="callout"><strong>Аналогія:</strong> якщо в зошиті вже є відповідь до прикладу, не розв’язуй його наново. Подивись у консолі на повідомлення HIT, ADD і EVICT — і передбач, що станеться з повторним <code>fib(5)</code>.</div>
         <aside class="teacher-notes"><strong>Покажіть кроки:</strong> місткість 3 мала, тож частина значень витісняється — кеш не робить кожен виклик миттєвим. Попросіть передбачити вивід.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="title-fib-explain">
+        <p class="eyebrow">Простими словами · Фібоначчі</p>
+        <h2 id="title-fib-explain">Чому без кешу це повільно?</h2>
+        <div class="explain">
+          <div class="row"><code>fib(5) = fib(4) + fib(3)</code><p>Щоб знайти п’яте число, треба знайти четверте й третє.</p></div>
+          <div class="row"><code>fib(4) = fib(3) + fib(2)</code><p>Четверте знову просить третє — те саме обчислення вдруге!</p></div>
+          <div class="row"><code>@lru_cache_decorator(capacity=3)</code><p>З кешем <code>fib(3)</code> рахується раз, потім береться з «зошита» (CACHE HIT).</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> домашня робота. Той самий приклад трапився в завданні тричі. Розумна дитина розв’язує один раз і переписує відповідь. Але зошит не безмежний — старі відповіді витираємо.</div>
+        <aside class="teacher-notes"><strong>Рекомендація:</strong> запустіть код і прокоментуйте повідомлення HIT/ADD/EVICT у консолі. Місткість 3 показує, як кеш витісняє записи.</aside>
       </section>
 
       <section class="slide" aria-labelledby="title-12">
@@ -669,8 +762,8 @@ print(fib(5))</code></pre>
       <div class="controls-inner">
         <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
         <div class="progress-area">
-          <div class="progress-label" id="progress-label">Слайд 1 з 23</div>
-          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="23" aria-valuenow="1">
+          <div class="progress-label" id="progress-label">Слайд 1 з 29</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="29" aria-valuenow="1">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
         </div>
