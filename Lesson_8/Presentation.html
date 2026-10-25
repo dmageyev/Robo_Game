@@ -159,6 +159,7 @@
     .explain .row p { margin: 0; font-size: clamp(.85rem, 1.5vw, 1rem); line-height: 1.35; }
     .explain + .callout { margin-top: .8rem; padding: .7rem 1rem; font-size: .98rem; }
     .slide:has(.explain) h2 { margin-bottom: .9rem; font-size: clamp(1.7rem, 3.6vw, 2.6rem); }
+    .slide:has(#rev-4) .grid + .grid { margin-top: .75rem; }
     .code-slide pre { font-size: clamp(.95rem, 1.9vw, 1.2rem); }
     .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
     .accent { color: var(--accent); }
@@ -745,6 +746,68 @@ print(fib(5))</code></pre>
         <aside class="teacher-notes"><strong>Рекомендація:</strong> запустіть код і прокоментуйте повідомлення HIT/ADD/EVICT у консолі. Місткість 3 показує, як кеш витісняє записи.</aside>
       </section>
 
+      <section class="slide" aria-labelledby="rev-1">
+        <p class="eyebrow">Повторення · 1 з 5</p>
+        <h2 id="rev-1">Купа — черга, де головний завжди нагорі</h2>
+        <p>Уяви шведський стіл або чергу в лікарні: першим іде той, у кого найвищий пріоритет. Купа сама тримає «головного» на самому верху.</p>
+        <div class="grid">
+          <article class="card"><span class="tag">Мін-купа</span><p>Як черга за номерами 1, 2, 3… На вершині <code>heap[0]</code> завжди найменший елемент.</p></article>
+          <article class="card"><span class="tag yellow">Макс-купа</span><p>Як конкурс із балами: нагорі найбільший. У <code>heapq</code> вбудована лише мін-купа.</p></article>
+        </div>
+        <div class="callout"><strong>Запам’ятай:</strong> купа потрібна, коли постійно треба знати, хто найменший або найбільший у хаотичному потоці даних.</div>
+        <aside class="teacher-notes"><strong>Уточнення:</strong> для макс-купи в heapq зазвичай зберігають числа з протилежним знаком. Це за межами уроку — згадайте лише за потреби.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="rev-2">
+        <p class="eyebrow">Повторення · 2 з 5</p>
+        <h2 id="rev-2">Інструменти купи — мішок із цифрами</h2>
+        <div class="explain">
+          <div class="row"><code>heapify(list)</code><p>Швидко «перетрушує» мішок із хаотичними цифрами прямо на місці — нагорі опиняється мінімум.</p></div>
+          <div class="row"><code>heappush(heap, x)</code><p>Додаємо цифру в мішок: вона сама «спливає» чи «тоне» на своє місце.</p></div>
+          <div class="row"><code>heappop(heap)</code><p>Забираємо найменший елемент з вершини, купа перегруповується.</p></div>
+          <div class="row"><code>heappushpop(heap, x)</code><p>Спочатку кидаємо нове число, одразу забираємо найменше. Швидше, ніж окремо.</p></div>
+          <div class="row"><code>heapreplace(heap, x)</code><p>Навпаки: спочатку забираємо найменше, потім кладемо нове.</p></div>
+        </div>
+        <aside class="teacher-notes"><strong>Швидка перевірка:</strong> нехай учні поодинці пояснять різницю між heappushpop і heapreplace. Складність heappush/heappop — O(log n), heapify — O(n).</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="rev-3">
+        <p class="eyebrow">Повторення · 3 з 5</p>
+        <h2 id="rev-3">Лідери та злиття черг</h2>
+        <div class="explain">
+          <div class="row"><code>heapq.nlargest(3, data)</code><p>«Дай мені 3 найбільших» без сортування всього списку.</p></div>
+          <div class="row"><code>heapq.nsmallest(5, data)</code><p>«Дай мені 5 найменших» — теж без повного сортування.</p></div>
+          <div class="row"><code>heapq.merge(a, b, c)</code><p>Зливає кілька вже відсортованих черг в одну впорядковану, без нових великих списків.</p></div>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> три черги, де всі стоять за зростом. <code>merge</code> пропускає наступного найнижчого — і виходить одна струнка черга. Але кожна вхідна черга вже має бути впорядкована!</div>
+        <aside class="teacher-notes"><strong>Зв’язок із проєктом:</strong> nlargest/nsmallest — готовий аналог нашої функції top_k_products.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="rev-4">
+        <p class="eyebrow">Повторення · 4 з 5</p>
+        <h2 id="rev-4">OrderedDict і LRU-кеш</h2>
+        <div class="grid">
+          <article class="card"><span class="tag green">OrderedDict</span><p>Словник, який пам’ятає порядок додавання. <code>move_to_end</code> — перекласти папку нагору чи вниз стопки; <code>popitem</code> — забрати перший чи останній елемент.</p></article>
+          <article class="card"><span class="tag">LRU-кеш</span><p>На столі лише 5 папок. Потрібна нова, а місця немає — прибираємо ту, до якої найдовше не торкалися.</p></article>
+        </div>
+        <div class="grid">
+          <article class="card"><h3><code>get</code></h3><p>Знайшов у кеші — елемент стає «найсвіжішим» (іде в кінець).</p></article>
+          <article class="card"><h3><code>put</code></h3><p>Є місце — кладемо. Стіл заповнений — видаляємо найстаріший за використанням.</p></article>
+        </div>
+        <aside class="teacher-notes"><strong>Питання класу:</strong> що саме видаляє LRU — найстарішого за створенням чи найдавніше використаного?</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="rev-5">
+        <p class="eyebrow">Повторення · 5 з 5</p>
+        <h2 id="rev-5">Коротке резюме</h2>
+        <div class="grid">
+          <article class="card"><span class="tag">heap</span><p>Купа — коли треба постійно знати найменшого чи найбільшого в хаотичному потоці даних.</p></article>
+          <article class="card"><span class="tag green">OrderedDict + LRU</span><p>Розумне збереження історії: що було першим, що останнім, чим користуємось найчастіше — а про що пора забути.</p></article>
+        </div>
+        <div class="callout"><strong>Перевір себе:</strong> поясни сусідові своїми словами — чим купа відрізняється від повного сортування і кого саме витісняє LRU?</div>
+        <aside class="teacher-notes"><strong>Рефлексія, 1 хв:</strong> попросіть кількох учнів озвучити відповіді, потім переходьте до підсумкового квізу.</aside>
+      </section>
+
       <section class="slide" aria-labelledby="title-12">
         <p class="eyebrow">Підсумкова перевірка</p>
         <h2 id="title-12">Що обереш для цієї задачі?</h2>
@@ -762,8 +825,8 @@ print(fib(5))</code></pre>
       <div class="controls-inner">
         <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
         <div class="progress-area">
-          <div class="progress-label" id="progress-label">Слайд 1 з 29</div>
-          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="29" aria-valuenow="1">
+          <div class="progress-label" id="progress-label">Слайд 1 з 34</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="34" aria-valuenow="1">
             <div class="progress-fill" id="progress-fill"></div>
           </div>
         </div>
