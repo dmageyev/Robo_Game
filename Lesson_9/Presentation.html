@@ -285,9 +285,9 @@ class Stack:
       </section>
 
       <section class="slide code-slide">
-        <p class="eyebrow">Проєкт 1 • Stack • окреме завдання</p>
-        <h2>«Гора грошей» — моделюємо купюри</h2>
-        <p>У цьому проєкті купюри кладуться на верхівку, а дістається остання покладена. Файл використовує клас <code>Stack</code> із попереднього слайду.</p>
+        <p class="eyebrow">Проєкт 1 • частина 1 з 2 • правила гори</p>
+        <h2><code>MoneyPile</code>: покласти й забрати купюру</h2>
+        <p>Перший фрагмент створює стек та описує правила додавання й вилучення.</p>
         <pre><code>import random
 import time
 from stack import Stack
@@ -312,9 +312,16 @@ class MoneyPile:
             print("Got money of nominal: ", nominal_got)
         else:
             print("No money(")
+</code></pre>
+        <div class="callout">Простеж логіку: що зміниться в <code>capacity</code>, якщо купюру успішно поклали або забрали?</div>
+      </section>
 
-
-if __name__ == "__main__":
+      <section class="slide code-slide">
+        <p class="eyebrow">Проєкт 1 • частина 2 з 2 • запуск симуляції</p>
+        <h2>Випадково кладемо або дістаємо</h2>
+        <p>Тепер створюємо об’єкт і багато разів випадково обираємо дію.</p>
+        <p>Продовження того самого файлу <code>stack_task.py</code> — запускаємо вже створений клас.</p>
+        <pre><code>if __name__ == "__main__":
     pile = MoneyPile()
 
     while True:
@@ -328,6 +335,19 @@ if __name__ == "__main__":
         pile.pile_stack.display()
         time.sleep(1)</code></pre>
         <div class="callout warn">Програма працює без кінця: щоб зупинити в терміналі, натисни <strong>Ctrl+C</strong>. Це лише навчальна симуляція.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Проєкт 1 • пояснення коду</p>
+        <h2>Як працює «Гора грошей»?</h2>
+        <div class="grid">
+          <article class="card"><h3>1. Створюємо гору</h3><p><code>MoneyPile()</code> має стек для купюр і п’ять вільних місць у <code>capacity</code>.</p></article>
+          <article class="card"><h3>2. Обираємо дію</h3><p><code>random.randint(0, 1)</code> випадково вирішує: додавати купюру чи пробувати забрати.</p></article>
+          <article class="card"><h3>3. Кладемо або забираємо</h3><p><code>put_money()</code> додає номінал через <code>push()</code>; <code>get_money()</code> забирає верхній через <code>pop()</code>.</p></article>
+          <article class="card"><h3>4. Показуємо стан</h3><p><code>display()</code> виводить купюри; <code>sleep(1)</code> робить паузу в одну секунду між кроками.</p></article>
+        </div>
+        <div class="callout mint">Перевір себе: поклали 10, потім 50. Що покаже наступне успішне вилучення і чому?</div>
+        <div class="callout warn">Збережи клас і блок запуску в одному файлі <code>stack_task.py</code>, як у структурі проєкту з <code>Notes.md</code>.</div>
       </section>
 
       <section class="slide">
@@ -426,9 +446,9 @@ class Queue:
       </section>
 
       <section class="slide code-slide">
-        <p class="eyebrow">Проєкт 2 • Queue • окреме завдання</p>
-        <h2>«Сервер онлайн-гри»</h2>
-        <p>Сервер має ліміт гравців. Якщо місця немає, новий гравець чекає у черзі; коли хтось виходить — сервер запрошує першого очікувача.</p>
+        <p class="eyebrow">Проєкт 2 • частина 1 з 2 • логіка сервера</p>
+        <h2>Підключення, очікування та вихід</h2>
+        <p>Цей клас зберігає кількість гравців і чергу тих, хто очікує на місце.</p>
         <pre><code>import random
 import time
 from queue import Queue
@@ -459,9 +479,16 @@ class Server:
     def add_player(self, player_name):
         self.queue.enqueue(player_name)
         self.connect_player()
+</code></pre>
+        <div class="callout">Зверни увагу: звільнення місця викликає <code>connect_player()</code>, а той запрошує першого гравця з черги.</div>
+      </section>
 
-
-if __name__ == "__main__":
+      <section class="slide code-slide">
+        <p class="eyebrow">Проєкт 2 • частина 2 з 2 • запуск симуляції</p>
+        <h2>Моделюємо події на сервері</h2>
+        <p>Цикл створює випадкові підключення й відключення та показує стан сервера.</p>
+        <p>Продовження того самого файлу <code>queue_task.py</code> — створюємо сервер і запускаємо симуляцію.</p>
+        <pre><code>if __name__ == "__main__":
     server = Server()
 
     while True:
@@ -475,6 +502,19 @@ if __name__ == "__main__":
         server.queue.display()
         time.sleep(1)</code></pre>
         <div class="callout warn">Щоб зупинити нескінченну симуляцію в терміналі, натисни <strong>Ctrl+C</strong>.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Проєкт 2 • пояснення коду</p>
+        <h2>Як працює серверна черга?</h2>
+        <div class="grid">
+          <article class="card"><h3>1. Зберігаємо стан</h3><p><code>players</code> рахує підключених, <code>max_players</code> задає ліміт, а <code>queue</code> зберігає очікувачів.</p></article>
+          <article class="card"><h3>2. Гравець приходить</h3><p><code>add_player()</code> ставить його в кінець черги через <code>enqueue()</code>, а потім перевіряє вільне місце.</p></article>
+          <article class="card"><h3>3. Місце звільняється</h3><p><code>disconnect_player()</code> зменшує кількість гравців і викликає підключення наступного.</p></article>
+          <article class="card"><h3>4. Перший чекає недовго</h3><p><code>connect_player()</code> забирає ім’я з початку через <code>dequeue()</code>, якщо сервер має місце.</p></article>
+        </div>
+        <div class="callout mint">Обговоріть у парі: чому тут справедливо використовувати FIFO, а не стек LIFO?</div>
+        <div class="callout warn">Для запуску з окремих файлів збережи клас у <code>queue_task.py</code>, а клас черги — у <code>queue.py</code>, як у структурі проєкту з <code>Notes.md</code>.</div>
       </section>
 
       <section class="slide">
@@ -554,8 +594,8 @@ if __name__ == "__main__":
     <footer class="controls">
       <button class="nav-button" id="previous" type="button">← Назад</button>
       <div class="progress-wrap">
-        <span id="counter" aria-live="polite">1 / 22</span>
-        <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="22" aria-valuenow="1"><span id="progress"></span></div>
+        <span id="counter" aria-live="polite">1 / 26</span>
+        <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="26" aria-valuenow="1"><span id="progress"></span></div>
         <span class="key-hint">← → для переходу · Home / End</span>
       </div>
       <button class="nav-button" id="next" type="button">Далі →</button>
