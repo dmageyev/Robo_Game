@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f5ff">
+  <title>Стеки та черги — інтерактивний урок</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f1f5ff;
+      --panel: #ffffff;
+      --ink: #172554;
+      --muted: #475569;
+      --blue: #2563eb;
+      --violet: #7c3aed;
+      --mint: #0f766e;
+      --border: #dbe4f0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 5% 10%, #dbeafe 0, transparent 27rem),
+        radial-gradient(ellipse at 95% 85%, #ede9fe 0, transparent 30rem),
+        var(--bg);
+    }
+
+    button { font: inherit; }
+    .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+    .topbar, .controls {
+      width: min(1200px, 100%);
+      margin: 0 auto;
+      padding: .8rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: .65rem; color: var(--blue); font-weight: 800; }
+    .brand-mark {
+      display: grid; width: 2rem; height: 2rem; place-items: center;
+      border-radius: .65rem; color: white; background: var(--violet);
+    }
+    .top-actions, .controls { display: flex; align-items: center; }
+    .top-actions { gap: .5rem; }
+    .nav-button, .icon-button {
+      min-height: 2.65rem; padding: .6rem .9rem; border: 1px solid var(--border);
+      border-radius: .8rem; color: var(--ink); background: white; cursor: pointer;
+      box-shadow: 0 2px 8px rgb(23 37 84 / 7%);
+    }
+    .nav-button:hover, .icon-button:hover { border-color: var(--blue); }
+    button:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    main { width: min(1200px, 100%); margin: auto; padding: .5rem 1.25rem 1rem; }
+    .slide {
+      display: none; width: 100%; min-height: min(76vh, 790px);
+      max-height: calc(100vh - 145px); overflow-y: auto;
+      padding: clamp(1.25rem, 3.2vw, 2.7rem);
+      border: 1px solid var(--border); border-radius: 1.5rem;
+      background: rgb(255 255 255 / 96%);
+      box-shadow: 0 20px 60px rgb(23 37 84 / 10%);
+    }
+    .slide.active { display: flex; flex-direction: column; justify-content: center; }
+    .slide.code-slide { justify-content: flex-start; }
+    .eyebrow {
+      margin: 0 0 .7rem; color: var(--mint); font-size: .8rem;
+      font-weight: 850; letter-spacing: .12em; text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 900px; margin-bottom: 1.2rem; font-size: clamp(2.7rem, 7vw, 6rem); line-height: 1; letter-spacing: -.05em; }
+    h2 { max-width: 950px; margin-bottom: 1.15rem; font-size: clamp(1.9rem, 4.7vw, 3.6rem); line-height: 1.08; letter-spacing: -.035em; }
+    h3 { margin-bottom: .45rem; font-size: 1.15rem; }
+    p, li { color: var(--muted); font-size: clamp(1rem, 1.8vw, 1.2rem); line-height: 1.52; }
+    li + li { margin-top: .35rem; }
+    strong { color: var(--ink); }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { color: var(--violet); }
+    pre {
+      overflow: auto; max-height: 58vh; margin: .35rem 0 0; padding: .9rem 1rem;
+      border: 1px solid var(--border); border-radius: .9rem;
+      color: #e2e8f0; background: #111827;
+      font-size: clamp(.72rem, 1.05vw, .9rem); line-height: 1.42; tab-size: 4;
+    }
+    .code-slide pre { max-height: 57vh; }
+    .lead { max-width: 800px; font-size: clamp(1.2rem, 2.3vw, 1.6rem); }
+    .accent { color: var(--violet); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 1rem;
+      background: linear-gradient(145deg, #fff, #f8faff);
+    }
+    .card p { margin-bottom: 0; font-size: 1rem; }
+    .callout {
+      margin-top: 1rem; padding: .8rem 1rem; border-left: 4px solid var(--blue);
+      border-radius: .5rem .9rem .9rem .5rem; color: #1e3a8a;
+      background: #eff6ff; font-size: 1rem; line-height: 1.5;
+    }
+    .callout.mint { border-color: var(--mint); color: #115e59; background: #f0fdfa; }
+    .callout.warn { border-color: #d97706; color: #78350f; background: #fffbeb; }
+    .pills { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .6rem; }
+    .pill { padding: .45rem .75rem; border-radius: 999px; color: #3730a3; background: #eef2ff; font-weight: 750; }
+    .flow {
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .55rem;
+      margin: .75rem 0; font-size: clamp(1rem, 2.2vw, 1.4rem); font-weight: 800;
+    }
+    .box {
+      min-width: 3.4rem; padding: .7rem .85rem; text-align: center;
+      border: 2px solid #c7d2fe; border-radius: .8rem; background: #eef2ff;
+    }
+    .arrow { color: var(--violet); }
+    .stack-visual { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: .8rem 0; }
+    .stack-visual .box { width: min(280px, 80%); }
+    .tag { color: var(--mint); font-size: .85rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .small { font-size: .92rem; }
+    .controls { padding-top: .25rem; padding-bottom: .8rem; }
+    .progress-wrap { display: flex; align-items: center; gap: .75rem; color: var(--muted); font-size: .92rem; }
+    .progress { width: min(28vw, 250px); height: .45rem; overflow: hidden; border-radius: 99px; background: #dbe4f0; }
+    .progress > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--blue), var(--violet)); transition: width .2s ease; }
+    .key-hint { color: #64748b; font-size: .85rem; }
+
+    @media (max-width: 720px) {
+      .grid, .grid.three { grid-template-columns: 1fr; }
+      .topbar, .controls { padding-inline: .8rem; }
+      main { padding-inline: .65rem; }
+      .slide { min-height: 70vh; max-height: calc(100vh - 130px); padding: 1.2rem; border-radius: 1rem; }
+      .key-hint { display: none; }
+      pre, .code-slide pre { max-height: 50vh; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">↕</span> PYTHON • УРОК 9</div>
+      <div class="top-actions">
+        <button class="icon-button" id="fullscreen" type="button" aria-label="Увімкнути повноекранний режим">⛶ Екран</button>
+      </div>
+    </header>
+
+    <main id="slides" aria-live="polite">
+      <section class="slide active">
+        <p class="eyebrow">Структури даних • 13–15 років</p>
+        <h1>Стеки <span class="accent">та</span> черги</h1>
+        <p class="lead">Як порядок додається до даних: останній — перший або перший — перший.</p>
+        <div class="callout">Стартове питання: як ви дістанете книжку знизу стосу — і кого покличуть першим у звичайній черзі?</div>
+        <div class="pills"><span class="pill">LIFO</span><span class="pill">FIFO</span><span class="pill">Python</span><span class="pill">2 проєкти</span></div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Мета уроку</p>
+        <h2>Після заняття ти зможеш…</h2>
+        <div class="grid">
+          <article class="card"><h3>Пояснити різницю</h3><p>Стек працює за правилом <strong>LIFO</strong>, а черга — за правилом <strong>FIFO</strong>.</p></article>
+          <article class="card"><h3>Простежити дані</h3><p>Побачити, як <code>push</code>, <code>pop</code>, <code>enqueue</code> і <code>dequeue</code> змінюють структуру.</p></article>
+          <article class="card"><h3>Зрозуміти вузол</h3><p>Описати, як елемент зберігає значення та посилання на наступний елемент.</p></article>
+          <article class="card"><h3>Створити проєкт</h3><p>Застосувати структури даних у симуляції «Гора грошей» і сервера гри.</p></article>
+        </div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Розігрів • подумай — обговори — поділись</p>
+        <h2>Дві ситуації — два порядки</h2>
+        <div class="grid">
+          <article class="card"><span class="tag">Стос книжок</span><h3>Яку книжку забереш?</h3><p>Якщо додаємо книжки одну на одну, остання покладена лежить зверху й дістається першою.</p></article>
+          <article class="card"><span class="tag">Черга до каси</span><h3>Хто піде наступним?</h3><p>Зазвичай обслуговують того, хто прийшов першим, а новий відвідувач стає в кінець.</p></article>
+        </div>
+        <div class="callout mint"><strong>30 секунд:</strong> спершу подумай самостійно, потім поясни сусіду. Яке правило в кожній ситуації?</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Нові слова</p>
+        <h2>Що таке структура даних?</h2>
+        <p class="lead">Це спосіб організувати дані, щоб зручно виконувати потрібні дії.</p>
+        <div class="grid">
+          <article class="card"><h3>Уяви шафу</h3><p>Речі — це дані. Полиці й правила доступу до них — спосіб організації.</p></article>
+          <article class="card"><h3>Стек і черга — не просто списки</h3><p>Вони задають правило: <em>який саме елемент можна забрати наступним</em>.</p></article>
+        </div>
+        <div class="callout">Міні-перевірка: однакові елементи можуть поводитися по-різному залежно від правил структури.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Як зв’язані елементи</p>
+        <h2>Вузол — це коробочка з посиланням</h2>
+        <p>У коді з уроку кожен <code>Node</code> зберігає <strong>значення</strong> та посилання <code>next</code> на наступний вузол.</p>
+        <div class="flow" aria-label="Схема вузлів">
+          <span class="box">10</span><span class="arrow">→</span>
+          <span class="box">20</span><span class="arrow">→</span>
+          <span class="box">30</span><span class="arrow">→</span><span class="box">None</span>
+        </div>
+        <div class="grid">
+          <article class="card"><h3>Значення</h3><p>Наприклад, число, ім’я гравця чи номінал купюри.</p></article>
+          <article class="card"><h3>Посилання</h3><p>«Стрілочка» до наступної коробочки; <code>None</code> означає, що наступного вузла немає.</p></article>
+        </div>
+        <div class="callout mint">Аналогія: папірці з підказкою «наступна підказка лежить там». Структура знає шлях, не потребуючи великої шафи з номерами.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Стек • Stack</p>
+        <h2>Стек: останній прийшов — перший пішов</h2>
+        <p class="lead"><strong>LIFO</strong> = <em>Last In, First Out</em>. Додаємо й забираємо лише з верхівки.</p>
+        <div class="stack-visual">
+          <span class="tag">Верхівка • top</span>
+          <span class="box">30 — додали останнім</span>
+          <span class="box">20</span>
+          <span class="box">10 — додали першим</span>
+          <span class="tag">Дно</span>
+        </div>
+        <div class="pills"><span class="pill">push — покласти зверху</span><span class="pill">pop — зняти зверху</span><span class="pill">peek — підглянути</span></div>
+        <div class="callout">Якщо викликати <code>pop()</code>, отримаємо <strong>30</strong>. Числа 20 і 10 залишаться на місці.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Стек • приклади з життя</p>
+        <h2>Де зустрічається LIFO?</h2>
+        <div class="grid three">
+          <article class="card"><h3>Undo</h3><p>Остання дія скасовується першою — ніби знімаємо верхню картку з історії.</p></article>
+          <article class="card"><h3>Книжки або тарілки</h3><p>Зазвичай верхню річ можна взяти, не розбираючи весь стос.</p></article>
+          <article class="card"><h3>Виклики функцій</h3><p>Поки одна функція чекає результат іншої, Python зберігає порядок викликів у call stack.</p></article>
+        </div>
+        <div class="callout warn">Аналогія — це підказка, а не точна копія: у програмному стеку значенням може бути що завгодно, не лише книжка.</div>
+      </section>
+
+      <section class="slide code-slide">
+        <p class="eyebrow">Код з Notes.md • реалізація стеку</p>
+        <h2>Створюємо <code>Stack</code></h2>
+        <pre><code>class Node:
+    def __init__(self, value):
+        self.value = value
+        self.next = None
+
+
+class Stack:
+    def __init__(self):
+        self.top = None
+
+    def push(self, value):
+        new_node = Node(value)
+        new_node.next = self.top
+        self.top = new_node
+
+    def pop(self):
+        if not self.top:
+            return None
+        value = self.top.value
+        self.top = self.top.next
+        return value
+
+    def peek(self):
+        return self.top.value if self.top else None
+
+    def is_empty(self):
+        return self.top is None
+
+    def display(self):
+        current = self.top
+        print("--------")
+        while current:
+            print(current.value, end="\n")
+            current = current.next
+        print("--------\n")</code></pre>
+        <div class="callout">Зверни увагу: <code>push</code> пересуває <code>top</code> на новий вузол; <code>pop</code> пересуває його на наступний.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Перевір прогноз</p>
+        <h2>Що буде після цих дій?</h2>
+        <div class="flow"><span class="box">порожньо</span><span class="arrow">→ push(10)</span><span class="box">10</span><span class="arrow">→ push(20)</span><span class="box">20<br>10</span><span class="arrow">→ pop()</span><span class="box">10</span></div>
+        <div class="grid">
+          <article class="card"><h3>Крок 1</h3><p><code>push(10)</code>: новий вузол стає верхівкою.</p></article>
+          <article class="card"><h3>Крок 2</h3><p><code>push(20)</code>: його <code>next</code> вказує на вузол 10.</p></article>
+          <article class="card"><h3>Крок 3</h3><p><code>pop()</code> повертає 20 — це верхній елемент.</p></article>
+          <article class="card"><h3>Залишок</h3><p><code>top</code> тепер вказує на 10. Елемент не губиться.</p></article>
+        </div>
+        <div class="callout mint">Попроси пару пояснити не лише «що», а й «чому» змінився покажчик.</div>
+      </section>
+
+      <section class="slide code-slide">
+        <p class="eyebrow">Проєкт 1 • Stack • окреме завдання</p>
+        <h2>«Гора грошей» — моделюємо купюри</h2>
+        <p>У цьому проєкті купюри кладуться на верхівку, а дістається остання покладена. Файл використовує клас <code>Stack</code> із попереднього слайду.</p>
+        <pre><code>import random
+import time
+from stack import Stack
+
+
+class MoneyPile:
+    def __init__(self):
+        self.capacity = 5
+        self.pile_stack = Stack()
+
+    def put_money(self, nominal):
+        if self.capacity &gt; 0:
+            self.pile_stack.push(nominal)
+            self.capacity -= 1
+        else:
+            print("Stack is full!")
+
+    def get_money(self):
+        if not self.pile_stack.is_empty():
+            self.capacity += 1
+            nominal_got = self.pile_stack.pop()
+            print("Got money of nominal: ", nominal_got)
+        else:
+            print("No money(")
+
+
+if __name__ == "__main__":
+    pile = MoneyPile()
+
+    while True:
+        if random.randint(0, 1):
+            print("Put some money!")
+            pile.put_money(random.choice([5, 10, 20, 50, 100, 200]))
+        else:
+            print("Trying to get some money!")
+            pile.get_money()
+
+        pile.pile_stack.display()
+        time.sleep(1)</code></pre>
+        <div class="callout warn">Програма працює без кінця: щоб зупинити в терміналі, натисни <strong>Ctrl+C</strong>. Це лише навчальна симуляція.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Проєкт 1 • розбираємо логіку</p>
+        <h2>Що означає <code>capacity</code>?</h2>
+        <div class="grid">
+          <article class="card"><h3>Після створення</h3><p><code>capacity = 5</code> означає: ще можна покласти п’ять купюр.</p></article>
+          <article class="card"><h3>Кладемо купюру</h3><p>Якщо місце є: <code>push(nominal)</code>, потім доступних місць стає на одне менше.</p></article>
+          <article class="card"><h3>Забираємо купюру</h3><p><code>pop()</code> забирає верхню купюру; одне місце знову звільняється.</p></article>
+          <article class="card"><h3>Якщо купюра одна</h3><p>Можна взяти лише її. У стеку немає команди «вибрати будь-яку з середини».</p></article>
+        </div>
+        <div class="callout mint"><strong>Запитай клас:</strong> якщо поклали 10, потім 50, яку купюру отримаємо з наступного <code>pop()</code>?</div>
+        <div class="callout warn">У цій версії <code>capacity</code> — це кількість вільних місць, а не властивість класу <code>Stack</code>. Сам стек окремо не обмежує свою місткість.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Черга • Queue</p>
+        <h2>Черга: перший прийшов — перший пішов</h2>
+        <p class="lead"><strong>FIFO</strong> = <em>First In, First Out</em>. Нові елементи стають у кінець; обробляємо з початку.</p>
+        <div class="flow">
+          <span class="tag">front</span><span class="box">Аня</span><span class="arrow">→</span>
+          <span class="box">Богдан</span><span class="arrow">→</span><span class="box">Софія</span>
+          <span class="tag">rear</span>
+        </div>
+        <div class="pills"><span class="pill">enqueue — додати в кінець</span><span class="pill">dequeue — забрати з початку</span><span class="pill">front — перший</span><span class="pill">rear — останній</span></div>
+        <div class="callout">Після <code>dequeue()</code> піде Аня. Якщо приходить Данило, він стає після Софії — у кінець.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Черга • навіщо два кінці?</p>
+        <h2><code>front</code> і <code>rear</code> — дві важливі адреси</h2>
+        <div class="flow">
+          <span class="tag">Забираємо</span><span class="box">front: 10</span><span class="arrow">→</span>
+          <span class="box">20</span><span class="arrow">→</span><span class="box">rear: 30</span><span class="tag">Додаємо</span>
+        </div>
+        <div class="grid">
+          <article class="card"><h3><code>front</code></h3><p>Показує, звідки забирати наступний елемент.</p></article>
+          <article class="card"><h3><code>rear</code></h3><p>Показує, куди швидко приєднати новий елемент.</p></article>
+        </div>
+        <p class="small">Завдяки обом посиланням додавання й видалення в цій реалізації займають <strong>O(1)</strong>: кількість кроків не залежить від довжини черги.</p>
+        <div class="callout mint">Якщо забрали єдиний елемент, черга порожня — отже, <strong>і <code>front</code>, і <code>rear</code> мають стати <code>None</code></strong>.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Черга • приклади з життя</p>
+        <h2>Де працює FIFO?</h2>
+        <div class="grid three">
+          <article class="card"><h3>Принтер</h3><p>Документи друкуються в порядку надходження до черги.</p></article>
+          <article class="card"><h3>Очікування в грі</h3><p>Коли сервер заповнений, гравці чекають по черзі.</p></article>
+          <article class="card"><h3>Повідомлення</h3><p>Система може обробляти запити по одному, зберігаючи їхній порядок.</p></article>
+        </div>
+        <div class="callout">Обговорення в парі: наведи власний приклад, де було б несправедливо пропускати нових поперед тих, хто чекає довше.</div>
+      </section>
+
+      <section class="slide code-slide">
+        <p class="eyebrow">Код з Notes.md • реалізація черги</p>
+        <h2>Створюємо <code>Queue</code></h2>
+        <pre><code>class Node:
+    def __init__(self, value):
+        self.value = value
+        self.next = None
+
+
+class Queue:
+    def __init__(self):
+        self.front = None
+        self.rear = None
+
+    def enqueue(self, value):
+        new_node = Node(value)
+        if not self.rear:
+            self.front = self.rear = new_node
+            return
+        self.rear.next = new_node
+        self.rear = new_node
+
+    def dequeue(self):
+        if not self.front:
+            return None
+        value = self.front.value
+        self.front = self.front.next
+        if not self.front:
+            self.rear = None
+        return value
+
+    def is_empty(self):
+        return self.front is None
+
+    def display(self):
+        current = self.front
+        while current:
+            print(current.value, end=" -&gt; ")
+            current = current.next
+        print("END")</code></pre>
+        <div class="callout">Ключовий момент: коли останній вузол забрали, <code>rear</code> також скидається в <code>None</code>.</div>
+      </section>
+
+      <section class="slide code-slide">
+        <p class="eyebrow">Проєкт 2 • Queue • окреме завдання</p>
+        <h2>«Сервер онлайн-гри»</h2>
+        <p>Сервер має ліміт гравців. Якщо місця немає, новий гравець чекає у черзі; коли хтось виходить — сервер запрошує першого очікувача.</p>
+        <pre><code>import random
+import time
+from queue import Queue
+
+
+class Server:
+    def __init__(self):
+        self.players = 0
+        self.max_players = 5
+        self.queue = Queue()
+
+    def connect_player(self):
+        if self.players &gt;= self.max_players:
+            print("Server is full!")
+            return
+        if not self.queue.is_empty():
+            self.players += 1
+            player_name = self.queue.dequeue()
+            print(f"Player {player_name} connected")
+
+    def disconnect_player(self):
+        if self.players == 0:
+            return
+        print("Player disconnected")
+        self.players -= 1
+        self.connect_player()
+
+    def add_player(self, player_name):
+        self.queue.enqueue(player_name)
+        self.connect_player()
+
+
+if __name__ == "__main__":
+    server = Server()
+
+    while True:
+        if random.randint(0, 1):
+            server.disconnect_player()
+        else:
+            server.add_player(f"Player_{random.randint(1, 100)}")
+
+        print(f"Server online: {server.players}")
+        print("Server queue:")
+        server.queue.display()
+        time.sleep(1)</code></pre>
+        <div class="callout warn">Щоб зупинити нескінченну симуляцію в терміналі, натисни <strong>Ctrl+C</strong>.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Проєкт 2 • простежмо разом</p>
+        <h2>Кому дістанеться вільне місце?</h2>
+        <div class="grid">
+          <article class="card"><h3>Сервер має 2 місця</h3><p>Підключили Марка, потім Іру. Обидва місця зайняті.</p></article>
+          <article class="card"><h3>Приходять Оля й Тимур</h3><p>Вони потрапляють у чергу саме в такому порядку: Оля, Тимур.</p></article>
+          <article class="card"><h3>Іра відключається</h3><p>Звільнилося місце; викликається <code>connect_player()</code>.</p></article>
+          <article class="card"><h3>Оля підключається першою</h3><p><code>dequeue()</code> забирає Олю з початку; Тимур продовжує чекати.</p></article>
+        </div>
+        <div class="callout mint">Передбачення: хто підключиться наступним, якщо Марк теж відключиться, а черга не змінилася?</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Порівняння • обери правильний інструмент</p>
+        <h2>Стек чи черга?</h2>
+        <div class="grid">
+          <article class="card"><span class="tag">Stack • LIFO</span><h3>Останній — перший</h3><p>Повернути останню дію, зняти верхню тарілку, пройти назад по кроках.</p></article>
+          <article class="card"><span class="tag">Queue • FIFO</span><h3>Перший — перший</h3><p>Друкувати документи за порядком, обслуговувати очікувачів, передавати запити.</p></article>
+        </div>
+        <div class="flow"><span class="box">стек: вхід → верх → вихід</span><span class="box">черга: вхід → кінець → початок → вихід</span></div>
+        <div class="callout">Голосування: скасування останньої дії — стек чи черга? Очікування на сервер — стек чи черга?</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Помилки — це підказки</p>
+        <h2>Що відбувається на краях?</h2>
+        <div class="grid">
+          <article class="card"><h3>Забрати з порожнього</h3><p>У коді <code>pop()</code> та <code>dequeue()</code> повертають <code>None</code>, якщо елементів немає.</p></article>
+          <article class="card"><h3>Переповнення стеку</h3><p>Термін «Stack Overflow» існує, але стек із <code>Notes.md</code> не має ліміту. Ліміт 5 окремо заданий у <code>MoneyPile</code>.</p></article>
+          <article class="card"><h3>Порожня черга</h3><p>Коли прибрали останній вузол, обидва покажчики черги мають бути порожні.</p></article>
+          <article class="card"><h3>Нескінченний цикл</h3><p>Цикли у двох демонстраціях потрібні для симуляції; у роботі зупиняємо їх клавішами Ctrl+C.</p></article>
+        </div>
+        <div class="callout warn">Під час розробки завжди запитай: що має зробити програма, якщо структура порожня або заповнена?</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Твій хід • парне програмування</p>
+        <h2>Завдання для команди</h2>
+        <div class="grid">
+          <article class="card"><h3>Початковий рівень</h3><p>Змініть послідовність команд і передбачте результат <code>push</code>/<code>pop</code> та <code>enqueue</code>/<code>dequeue</code>.</p></article>
+          <article class="card"><h3>Дослідники</h3><p>Змініть місткість <code>MoneyPile</code> на 3 та перевірте, що буде після четвертої спроби покласти купюру.</p></article>
+          <article class="card"><h3>Ігрові дизайнери</h3><p>Додайте до сервера виведення кількості гравців у черзі.</p></article>
+          <article class="card"><h3>Бонус</h3><p>Додайте в <code>Stack</code> метод <code>size()</code>, який рахує вузли, не змінюючи стек.</p></article>
+        </div>
+        <div class="callout mint">Ролі в парі: один друкує код, другий перевіряє логіку та прогнозує результат; потім поміняйтеся.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Вихідний квиток • 1 хвилина</p>
+        <h2>Поясни своїми словами</h2>
+        <ol>
+          <li>Що означають літери LIFO та FIFO?</li>
+          <li>Яку купюру поверне стек після послідовних <code>push(10)</code> та <code>push(50)</code>?</li>
+          <li>Чому черзі потрібні і <code>front</code>, і <code>rear</code>?</li>
+          <li>Назви ситуацію, для якої ти обрав би стек або чергу.</li>
+        </ol>
+        <div class="callout">Не просто назви термін — наведи короткий приклад, який доводить, що ти зрозумів правило.</div>
+      </section>
+
+      <section class="slide">
+        <p class="eyebrow">Словничок</p>
+        <h2>Забери з уроку</h2>
+        <div class="grid">
+          <article class="card"><h3>Stack / LIFO</h3><p>Стек / останній доданий виходить першим.</p></article>
+          <article class="card"><h3>Queue / FIFO</h3><p>Черга / перший доданий виходить першим.</p></article>
+          <article class="card"><h3>Node</h3><p>Вузол зі значенням і посиланням на наступний вузол.</p></article>
+          <article class="card"><h3>top, front, rear</h3><p>Верхівка стеку; початок і кінець черги.</p></article>
+          <article class="card"><h3>push / pop</h3><p>Додати до стеку / забрати зі стеку.</p></article>
+          <article class="card"><h3>enqueue / dequeue</h3><p>Додати до черги / забрати з черги.</p></article>
+        </div>
+        <p class="lead" style="margin-top:1rem">Дані ті самі. Правило — різне. Саме це і є сила структури даних.</p>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <button class="nav-button" id="previous" type="button">← Назад</button>
+      <div class="progress-wrap">
+        <span id="counter" aria-live="polite">1 / 22</span>
+        <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="22" aria-valuenow="1"><span id="progress"></span></div>
+        <span class="key-hint">← → для переходу · Home / End</span>
+      </div>
+      <button class="nav-button" id="next" type="button">Далі →</button>
+    </footer>
+  </div>
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const previousButton = document.getElementById("previous");
+    const nextButton = document.getElementById("next");
+    const counter = document.getElementById("counter");
+    const progress = document.getElementById("progress");
+    const progressBar = document.querySelector('[role="progressbar"]');
+    let currentSlide = 0;
+
+    function showSlide(index) {
+      currentSlide = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, slideIndex) => {
+        slide.classList.toggle("active", slideIndex === currentSlide);
+        slide.setAttribute("aria-hidden", String(slideIndex !== currentSlide));
+      });
+      counter.textContent = `${currentSlide + 1} / ${slides.length}`;
+      progress.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      progressBar.setAttribute("aria-valuemax", String(slides.length));
+      progressBar.setAttribute("aria-valuenow", String(currentSlide + 1));
+      previousButton.disabled = currentSlide === 0;
+      nextButton.disabled = currentSlide === slides.length - 1;
+      slides[currentSlide].scrollTop = 0;
+    }
+
+    previousButton.addEventListener("click", () => showSlide(currentSlide - 1));
+    nextButton.addEventListener("click", () => showSlide(currentSlide + 1));
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "ArrowRight" || event.key === "PageDown") showSlide(currentSlide + 1);
+      if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(currentSlide - 1);
+      if (event.key === "Home") showSlide(0);
+      if (event.key === "End") showSlide(slides.length - 1);
+    });
+    document.getElementById("fullscreen").addEventListener("click", async () => {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    });
+    showSlide(0);
+  </script>
+</body>
+</html>
