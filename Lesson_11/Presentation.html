@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff7ed">
+  <title>Сортування та швидкість алгоритмів · Урок 11</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff7ed;
+      --panel: #ffffff;
+      --text: #26324a;
+      --muted: #53627b;
+      --accent: #f97316;
+      --blue: #0e7490;
+      --green: #15803d;
+      --red: #be123c;
+      --border: #dbe3ef;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 8% 8%, #fde68a 0, transparent 27rem),
+        radial-gradient(ellipse at 92% 80%, #bae6fd 0, transparent 30rem),
+        var(--bg);
+    }
+    button { font: inherit; }
+    .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+    .topbar, .controls {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: .65rem; color: var(--blue); font-size: .9rem; font-weight: 800; letter-spacing: .04em; }
+    .brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: .65rem; color: #fff; background: var(--accent); }
+    .icon-button, .nav-button {
+      min-height: 2.7rem;
+      padding: .6rem .9rem;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      color: var(--text);
+      background: #fff;
+      box-shadow: 0 2px 8px rgb(38 50 74 / 7%);
+      cursor: pointer;
+    }
+    .icon-button:hover, .nav-button:hover { border-color: var(--accent); }
+    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    main { width: min(1180px, 100%); margin: auto; padding: 1rem 1.5rem 2rem; display: grid; align-items: center; }
+    .slide {
+      display: none;
+      width: 100%;
+      min-height: min(69vh, 690px);
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+      padding: clamp(1.25rem, 3.5vw, 2.75rem);
+      border: 1px solid #f2d6bd;
+      border-radius: 1.5rem;
+      background: linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(255 251 245 / 98%));
+      box-shadow: 0 20px 60px rgb(110 74 38 / 12%);
+      animation: appear .25s ease-out;
+    }
+    .slide.active { display: flex; flex-direction: column; justify-content: center; }
+    @keyframes appear { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { margin: 0 0 .8rem; color: var(--blue); font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 900px; margin-bottom: 1.25rem; font-size: clamp(2.6rem, 7vw, 5.8rem); line-height: 1.02; letter-spacing: -.045em; }
+    h2 { max-width: 980px; margin-bottom: 1.2rem; font-size: clamp(1.9rem, 4.5vw, 3.5rem); line-height: 1.08; letter-spacing: -.03em; }
+    h3 { margin-bottom: .55rem; font-size: 1.15rem; }
+    p, li { color: var(--muted); font-size: clamp(1rem, 1.8vw, 1.2rem); line-height: 1.5; }
+    strong { color: var(--text); }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { color: var(--accent); }
+    pre {
+      overflow: auto;
+      margin: .4rem 0 0;
+      padding: .8rem .95rem;
+      border: 1px solid var(--border);
+      border-radius: .85rem;
+      color: #24324a;
+      background: #f5f8fc;
+      font-size: clamp(.68rem, 1.05vw, .87rem);
+      line-height: 1.34;
+      tab-size: 4;
+    }
+    .code-slide { justify-content: flex-start !important; }
+    .code-slide h2 { margin-bottom: .5rem; }
+    .code-slide pre { max-height: 56vh; }
+    .lead { max-width: 820px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
+    .accent { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 1rem; background: linear-gradient(145deg, #fff, #f8fbff); box-shadow: 0 5px 18px rgb(38 50 74 / 5%); }
+    .card p:last-child { margin-bottom: 0; }
+    .tag { display: inline-block; margin-bottom: .55rem; padding: .25rem .6rem; border-radius: 99px; color: #fff; background: var(--blue); font-size: .78rem; font-weight: 800; }
+    .tag.orange { background: var(--accent); }
+    .tag.green { background: var(--green); }
+    .callout { margin-top: 1rem; padding: .85rem 1.05rem; border-left: 4px solid var(--accent); border-radius: 0 .8rem .8rem 0; color: var(--muted); background: #fff7e6; font-size: 1rem; line-height: 1.5; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .9rem; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { padding: .65rem .8rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--text); background: #f1f5f9; }
+    td { color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    .bars { display: flex; align-items: end; gap: .8rem; min-height: 180px; margin: .6rem 0; padding: 1rem; border-radius: .9rem; background: #f8fafc; }
+    .bar { flex: 1; min-width: 3rem; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: .4rem; color: var(--muted); font-size: .8rem; text-align: center; }
+    .bar-fill { width: min(100%, 5rem); min-height: .5rem; border-radius: .5rem .5rem 0 0; background: linear-gradient(var(--accent), #fdba74); }
+    .steps { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+    .step { min-width: 3.2rem; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: .75rem; background: #f1f5f9; font-size: 1.15rem; font-weight: 800; text-align: center; }
+    .step.hot { border-color: var(--accent); color: #fff; background: var(--accent); }
+    .arrow { color: var(--blue); font-size: 1.4rem; font-weight: 800; }
+    .explain { display: grid; gap: .4rem; }
+    .explain .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: .9rem; align-items: center; padding: .45rem .75rem; border: 1px solid var(--border); border-radius: .8rem; background: #fff; }
+    .explain .row code { overflow-wrap: anywhere; font-size: .88rem; }
+    .explain .row p { margin: 0; font-size: .94rem; line-height: 1.35; }
+    .quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .6rem; }
+    .quiz-options button { padding: .8rem .9rem; border: 1px solid var(--border); border-radius: .8rem; color: var(--text); background: #fff; text-align: left; cursor: pointer; }
+    .quiz-options button:hover { border-color: var(--blue); background: #ecfeff; }
+    .quiz-feedback { min-height: 1.6rem; margin: .6rem 0 0; font-size: .98rem; font-weight: 700; }
+    .quiz-feedback.correct { color: var(--green); }
+    .quiz-feedback.incorrect { color: var(--red); }
+    .teacher-notes { display: none; margin-top: .8rem; padding: .7rem .9rem; border: 1px dashed #7c6d3b; border-radius: .8rem; color: #854d0e; background: #fffbeb; font-size: .9rem; line-height: 1.45; }
+    .teacher-notes strong { color: #854d0e; }
+    body.show-notes .teacher-notes { display: block; }
+    .progress-area { flex: 1; max-width: 360px; }
+    .progress-label { margin-bottom: .4rem; color: var(--muted); font-size: .85rem; text-align: center; }
+    .progress-track { height: .4rem; overflow: hidden; border-radius: 99px; background: #e2e8f0; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .2s ease; }
+    .controls { justify-content: center; }
+    .controls-inner { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+    .hint { color: #65748b; font-size: .82rem; }
+    @media (max-width: 700px) {
+      .topbar, .controls { padding-inline: 1rem; }
+      main { padding: .5rem 1rem 1rem; }
+      .slide { min-height: 75vh; max-height: calc(100vh - 125px); padding: 1.35rem; border-radius: 1rem; }
+      .grid, .grid.three, .quiz-options { grid-template-columns: 1fr; }
+      .explain .row { grid-template-columns: 1fr; gap: .2rem; }
+      .hint { display: none; }
+      .brand { font-size: .76rem; }
+      .icon-button, .nav-button { padding: .5rem .65rem; font-size: .82rem; }
+      .progress-area { max-width: 140px; }
+      .code-slide pre { max-height: 55vh; font-size: .72rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">Py</span> PYTHON · УРОК 11</div>
+      <button class="icon-button" id="notes-toggle" type="button" aria-pressed="false">Нотатки викладача</button>
+    </header>
+    <main id="slides" aria-live="polite">
+      <section class="slide active" aria-labelledby="s1">
+        <p class="eyebrow">Алгоритми · Урок 11</p>
+        <h1 id="s1">Сортуємо не лише числа — <span class="accent">порівнюємо швидкість</span></h1>
+        <p class="lead">Створимо Bubble Sort, Insertion Sort і Merge Sort, а потім перевіримо, як зростає робота алгоритмів.</p>
+        <div class="callout"><strong>Стартове питання:</strong> як швидко впорядкувати 10 оцінок? А якщо оцінок уже 100 000?</div>
+        <aside class="teacher-notes"><strong>Зачіпка, 1 хв:</strong> попросіть учнів запропонувати спосіб розставити результати гри від найменшого до найбільшого. Сьогодні різні способи стануть алгоритмами.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s2">
+        <p class="eyebrow">Після уроку ти зможеш</p>
+        <h2 id="s2">Три алгоритми — три стратегії</h2>
+        <div class="grid three">
+          <article class="card"><span class="tag">Bubble Sort</span><p>Порівнювати сусідів і міняти місцями.</p></article>
+          <article class="card"><span class="tag orange">Insertion Sort</span><p>Брати наступне число й вставляти в упорядковану частину.</p></article>
+          <article class="card"><span class="tag green">Merge Sort</span><p>Ділити список навпіл, сортувати частини й зливати.</p></article>
+        </div>
+        <div class="callout"><strong>Ще навчишся:</strong> читати `O(n²)` та `O(n log n)`, вимірювати час декоратором і перевіряти, що всі алгоритми дали однакову відповідь.</div>
+        <aside class="teacher-notes"><strong>План:</strong> чергуйте пояснення з прогнозом і спробою на малих списках. Не вимагайте завчити складні формули.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s3">
+        <p class="eyebrow">Розігрів</p>
+        <h2 id="s3">Що означає «відсортувати»?</h2>
+        <p>Сортування — це розташувати елементи за обраним правилом: числа за зростанням, результати гри за балами, імена за абеткою.</p>
+        <div class="steps" aria-label="Список до і після сортування">
+          <span class="step">7</span><span class="step">2</span><span class="step">5</span><span class="step">1</span>
+          <span class="arrow">→</span>
+          <span class="step hot">1</span><span class="step hot">2</span><span class="step hot">5</span><span class="step hot">7</span>
+        </div>
+        <div class="callout"><strong>Подумай:</strong> чи завжди «менше — раніше»? Для таблиці турніру ми, можливо, захочемо найбільшу кількість балів поставити першою.</div>
+        <aside class="teacher-notes"><strong>Перевірка розуміння:</strong> наголосіть, що алгоритм має правило порівняння. У наших прикладах сортуємо числа за зростанням.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s4">
+        <p class="eyebrow">Ідея алгоритму</p>
+        <h2 id="s4">Bubble Sort: працюємо із сусідами</h2>
+        <p>Проходимо зліва направо. Якщо сусід зліва більший, ніж справа, міняємо їх місцями. За один повний прохід найбільше число «допливає» до правого краю.</p>
+        <div class="steps">
+          <span class="step">5</span><span class="step hot">2</span><span class="arrow">↔</span><span class="step hot">8</span><span class="step">1</span>
+        </div>
+        <div class="grid">
+          <article class="card"><span class="tag">Порівняй</span><p>5 і 2: 5 більше, отже їх треба поміняти.</p></article>
+          <article class="card"><span class="tag green">Повтори</span><p>Наступна пара — 5 і 8. Наприкінці проходу 8 буде на своєму місці.</p></article>
+        </div>
+        <aside class="teacher-notes"><strong>Рухлива модель:</strong> 4–5 учнів тримають картки. Дозволяйте мінятися лише сусідам, коли вони стоять у неправильному порядку.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s5">
+        <p class="eyebrow">Поглянь на цикли</p>
+        <h2 id="s5">Звідки у Bubble Sort береться `n²`?</h2>
+        <div class="explain">
+          <div class="row"><code>for i in range(n - 1)</code><p>Зовнішній цикл робить до `n - 1` проходів.</p></div>
+          <div class="row"><code>for j in range(n - i - 1)</code><p>У кожному проході порівнюємо сусідні елементи.</p></div>
+          <div class="row"><code>a[j] &gt; a[j + 1]</code><p>Перевіряємо, чи треба поміняти пару місцями.</p></div>
+        </div>
+        <div class="callout"><strong>Приблизно:</strong> якщо є 100 чисел, потрібно близько 100 проходів по близько 100 перевірок — орієнтовно 10 000 порівнянь. Це зростання <code>O(n²)</code>.</div>
+        <aside class="teacher-notes"><strong>Уточнення:</strong> це не точна кількість операцій. Сума довжин проходів приблизно n²/2, але Big O відкидає сталий множник.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s6">
+        <p class="eyebrow">Думай про масштаб</p>
+        <h2 id="s6">Big O — не секундомір</h2>
+        <p>Нотація Big O описує, як росте обсяг роботи, коли збільшується кількість елементів <code>n</code>. Вона не обіцяє точну кількість секунд.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Елементів n</th><th>`n` — лінійно</th><th>`n log₂ n` — приблизно</th><th>`n²` — квадратично</th></tr></thead>
+            <tbody>
+              <tr><td>10</td><td>10</td><td>≈ 33</td><td>100</td></tr>
+              <tr><td>100</td><td>100</td><td>≈ 664</td><td>10 000</td></tr>
+              <tr><td>1 000</td><td>1 000</td><td>≈ 9 966</td><td>1 000 000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout"><strong>Запам’ятай:</strong> 10 разів більше даних може означати приблизно 10 разів більше роботи для `O(n)`, але приблизно 100 разів — для `O(n²)`.</div>
+        <aside class="teacher-notes"><strong>Пояснення:</strong> log₂ n — скільки разів можна поділити n навпіл, доки не залишиться 1. Для тисячі значень це близько 10 рівнів.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s7">
+        <p class="eyebrow">Інші темпи росту</p>
+        <h2 id="s7">Від миттєвого доступу до перебору всього</h2>
+        <div class="grid">
+          <article class="card"><span class="tag green">`O(1)`</span><p>Одна дія незалежно від розміру: взяти елемент за індексом.</p></article>
+          <article class="card"><span class="tag">`O(log n)`</span><p>Кожен крок ділить пошук навпіл: бінарний пошук у впорядкованих даних.</p></article>
+          <article class="card"><span class="tag orange">`O(n)`</span><p>Один прохід по списку: перевірити всі оцінки.</p></article>
+          <article class="card"><span class="tag orange">`O(n log n)`</span><p>Кілька рівнів, на кожному обробляємо всі дані: Merge Sort.</p></article>
+          <article class="card"><span class="tag">`O(n²)`</span><p>Пари проходів по даних: базові Bubble та Insertion Sort.</p></article>
+          <article class="card"><span class="tag">`O(2ⁿ)` / `O(n!)`</span><p>Перебір усіх наборів або порядків; росте надзвичайно швидко.</p></article>
+        </div>
+        <aside class="teacher-notes"><strong>Межа уроку:</strong> достатньо зрозуміти порядок зростання. Експоненціальну та факторіальну складність сьогодні не виводимо.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s8">
+        <p class="eyebrow">Порівняємо алгоритми</p>
+        <h2 id="s8">Кожен має свою суперсилу</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Алгоритм</th><th>Ідея</th><th>Найкращий</th><th>Середній</th><th>Найгірший</th></tr></thead>
+            <tbody>
+              <tr><td>Bubble Sort*</td><td>Міняє сусідів</td><td>`O(n²)`</td><td>`O(n²)`</td><td>`O(n²)`</td></tr>
+              <tr><td>Insertion Sort</td><td>Вставляє в упорядковану частину</td><td>`O(n)`</td><td>`O(n²)`</td><td>`O(n²)`</td></tr>
+              <tr><td>Merge Sort</td><td>Ділить і зливає</td><td>`O(n log n)`</td><td>`O(n log n)`</td><td>`O(n log n)`</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout"><strong>*Важливо:</strong> наш Bubble Sort не зупиняється достроково. Якщо додати перевірку «чи були обміни?», найкращий випадок оптимізованої версії буде <code>O(n)</code>.</div>
+        <aside class="teacher-notes"><strong>Не плутати:</strong> для однієї назви алгоритму складність може залежати від конкретної реалізації. Дивимося на код, а не лише на назву.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s9">
+        <p class="eyebrow">Практика 1 · Bubble Sort</p>
+        <h2 id="s9">Проєкт 1: сортування бульбашкою</h2>
+        <p>Створи файл <code>bubblesort.py</code>. Функція зробить копію списку, порівняє сусідів, переставить їх за потреби й поверне результат.</p>
+        <div class="grid">
+          <article class="card"><span class="tag">Дані</span><p>Спробуй спершу на <code>[5, 2, 8, 1]</code>.</p></article>
+          <article class="card"><span class="tag green">Передбач</span><p>Після першого повного проходу найбільшим буде останній елемент.</p></article>
+        </div>
+        <div class="callout"><strong>Пам’ятай:</strong> `arr[:]` — копія; сортуємо `a`, тож початковий список не змінюється.</div>
+        <aside class="teacher-notes"><strong>Парами:</strong> один учень називає наступні індекси `j` і `j + 1`, інший відстежує список. Потім міняються ролями.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s10">
+        <p class="eyebrow">Код проєкту · bubblesort.py</p>
+        <h2 id="s10">Напиши функцію Bubble Sort</h2>
+        <pre><code>def sort(arr):
+    a = arr[:]  # Працюємо з копією
+    n = len(a)
+
+    for i in range(n - 1):
+        for j in range(n - i - 1):
+            if a[j] &gt; a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
+
+    return a</code></pre>
+        <div class="callout"><strong>Перевір:</strong> виклич `sort([5, 2, 8, 1])`. Який результат? Чи змінився початковий список?</div>
+        <aside class="teacher-notes"><strong>Робочий час:</strong> 5–7 хв. Почніть із ручного проходу, а не з набору коду. У коді немає ранньої зупинки.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s11">
+        <p class="eyebrow">Пояснення коду · bubblesort.py</p>
+        <h2 id="s11">Що означає кожен крок?</h2>
+        <div class="explain">
+          <div class="row"><code>a = arr[:]</code><p>Створюємо копію, аби не змінювати оригінал.</p></div>
+          <div class="row"><code>range(n - 1)</code><p>Плануємо проходи; кожен фіксує ще один найбільший елемент справа.</p></div>
+          <div class="row"><code>range(n - i - 1)</code><p>Не перевіряємо вже готові останні позиції.</p></div>
+          <div class="row"><code>a[j], a[j + 1] = ...</code><p>Python міняє сусідні значення місцями.</p></div>
+          <div class="row"><code>return a</code><p>Повертаємо новий відсортований список.</p></div>
+        </div>
+        <div class="callout"><strong>Запитай себе:</strong> скільки разів виконається перевірка, якщо в списку 4 елементи?</div>
+        <aside class="teacher-notes"><strong>Очікувана ідея:</strong> внутрішні проходи мають 3, 2, 1 порівняння — разом 6. Зовнішній прохід не виконує порівняння сам по собі.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s12">
+        <p class="eyebrow">Практика 2 · Insertion Sort</p>
+        <h2 id="s12">Проєкт 2: вставляємо по одному</h2>
+        <p>Уяви, що зліва вже лежать відсортовані картки. Беремо наступну картку — `key` — посуваємо більші значення праворуч і вставляємо її у вільне місце.</p>
+        <div class="steps">
+          <span class="step hot">2</span><span class="step hot">6</span><span class="step">4</span><span class="arrow">→</span>
+          <span class="step hot">2</span><span class="step hot">4</span><span class="step hot">6</span>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> тримаєш картки в руці за зростанням і додаєш нову, пересуваючи більші картки на одне місце.</div>
+        <aside class="teacher-notes"><strong>Запитайте:</strong> які значення уже впорядковані до початку кожної ітерації? Відповідь: елементи ліворуч від `i`.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s13">
+        <p class="eyebrow">Код проєкту · insertionsort.py</p>
+        <h2 id="s13">Напиши функцію Insertion Sort</h2>
+        <pre><code>def sort(arr):
+    a = arr[:]
+
+    for i in range(1, len(a)):
+        key = a[i]
+        j = i - 1
+
+        while j &gt;= 0 and a[j] &gt; key:
+            a[j + 1] = a[j]
+            j -= 1
+
+        a[j + 1] = key
+
+    return a</code></pre>
+        <div class="callout"><strong>Перевір:</strong> спробуй список `[5, 2, 8, 1]`. Простеж `key` окремо від частини, що вже відсортована.</div>
+        <aside class="teacher-notes"><strong>Підказка:</strong> `j` може стати `-1`, якщо `key` менше за всі попередні значення. Тоді `j + 1` дорівнює 0 — початок списку.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s14">
+        <p class="eyebrow">Пояснення коду · insertionsort.py</p>
+        <h2 id="s14">`key` — картка, яку треба вставити</h2>
+        <div class="explain">
+          <div class="row"><code>range(1, len(a))</code><p>Починаємо з другого елемента: перший сам по собі вже «відсортований».</p></div>
+          <div class="row"><code>key = a[i]</code><p>Запам’ятовуємо картку, щоб не загубити її під час зсувів.</p></div>
+          <div class="row"><code>while ... a[j] &gt; key</code><p>Поки попереднє число завелике, зсуваємо його на крок праворуч.</p></div>
+          <div class="row"><code>a[j + 1] = key</code><p>Вставляємо картку в місце, яке звільнилося.</p></div>
+        </div>
+        <div class="callout"><strong>Швидкість:</strong> якщо список уже впорядкований, `while` майже не працює — найкращий випадок `O(n)`. Якщо все навпаки — `O(n²)`.</div>
+        <aside class="teacher-notes"><strong>Покажіть зсув:</strong> на прикладі `[2, 6, 4]` значення 6 переходить праворуч, а 4 опиняється між 2 та 6.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s15">
+        <p class="eyebrow">Практика 3 · Merge Sort</p>
+        <h2 id="s15">Проєкт 3: «розділяй і володарюй»</h2>
+        <p>Ділимо список навпіл, доки кожна частина не стане завдовжки 1. Одне число вже впорядковане. Тепер зливаємо частини, щоразу беручи менше з двох передніх чисел.</p>
+        <div class="steps">
+          <span class="step">8</span><span class="step">3</span><span class="step">6</span><span class="step">1</span>
+          <span class="arrow">→</span><span class="step">8 | 3</span><span class="step">6 | 1</span>
+          <span class="arrow">→</span><span class="step hot">1</span><span class="step hot">3</span><span class="step hot">6</span><span class="step hot">8</span>
+        </div>
+        <div class="callout"><strong>Аналогія:</strong> розділити команду на пари, впорядкувати кожну пару, а потім поєднати пари у спільну чергу за зростом.</div>
+        <aside class="teacher-notes"><strong>На дошці:</strong> намалюйте дерево поділів для 8 елементів. Відмітьте 3 рівні злиття й те, що кожен рівень торкається приблизно всіх 8 значень.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s16">
+        <p class="eyebrow">Код проєкту · mergesort.py · 1 з 2</p>
+        <h2 id="s16">Рекурсивно ділимо список</h2>
+        <pre><code>def sort(arr):
+    if len(arr) &lt;= 1:
+        return arr
+
+    mid = len(arr) // 2
+    left = sort(arr[:mid])
+    right = sort(arr[mid:])
+
+    return _merge(left, right)</code></pre>
+        <div class="callout"><strong>Базовий випадок:</strong> список із нуля або одного елемента вже впорядкований. Це зупинка рекурсії.</div>
+        <aside class="teacher-notes"><strong>Читання коду:</strong> попросіть клас показати, які саме підсписки створяться для `[8, 3, 6, 1]`.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s17">
+        <p class="eyebrow">Код проєкту · mergesort.py · 2 з 2</p>
+        <h2 id="s17">Зливаємо дві впорядковані частини</h2>
+        <pre><code>def _merge(left, right):
+    result = []
+    i = j = 0
+
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result</code></pre>
+        <div class="callout"><strong>Увага:</strong> `left` і `right` уже відсортовані. `&lt;=` допомагає зберегти порядок рівних значень.</div>
+        <aside class="teacher-notes"><strong>Крок руками:</strong> поставте пальці на початок двох підсписків. Переносьте менше число в `result`, рухаючи лише відповідний палець.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s18">
+        <p class="eyebrow">Пояснення коду · mergesort.py</p>
+        <h2 id="s18">Поділ + злиття = швидке сортування</h2>
+        <div class="explain">
+          <div class="row"><code>if len(arr) &lt;= 1</code><p>Базовий випадок: далі ділити не потрібно.</p></div>
+          <div class="row"><code>mid = len(arr) // 2</code><p>Знаходимо середину; `//` ділить і залишає ціле число.</p></div>
+          <div class="row"><code>sort(arr[:mid])</code><p>Сортуємо ліву половину викликом тієї самої функції.</p></div>
+          <div class="row"><code>_merge(left, right)</code><p>Порівнюємо перші невикористані значення й додаємо менше.</p></div>
+          <div class="row"><code>result.extend(...)</code><p>Додаємо хвіст частини, яка ще мала значення.</p></div>
+        </div>
+        <div class="callout"><strong>Час:</strong> близько `log₂ n` рівнів поділу, на кожному зливаємо до `n` значень: `O(n log n)`. Додаткова пам’ять — приблизно `O(n)`.</div>
+        <aside class="teacher-notes"><strong>Точність:</strong> у вихідному варіанті з `<` рівні значення беруться справа, тому стабільність не гарантується. Тут `<=` зберігає лівий елемент першим.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s19">
+        <p class="eyebrow">Інструмент · utils.py</p>
+        <h2 id="s19">Декоратор — обгортка з секундоміром</h2>
+        <p>Декоратор запускає таймер до виклику алгоритму, зупиняє після нього й повертає результат сортування.</p>
+        <div class="callout"><strong>Аналогія:</strong> секундомір надягається «поверх» забігу. Він вимірює час, але не змінює техніку бігуна.</div>
+        <aside class="teacher-notes"><strong>Ключова думка:</strong> `@measure_time` — короткий запис для обгортання функції. Поясніть його після того, як учні зрозуміють звичайний виклик функції.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s20">
+        <p class="eyebrow">Код проєкту · utils.py</p>
+        <h2 id="s20">Створи вимірювач часу</h2>
+        <pre><code>import time
+
+
+def measure_time(func):
+    def wrapper(arr):
+        start = time.time()
+        result = func(arr)
+        end = time.time()
+        print(
+            f"{func.__name__} завершив сортування за "
+            f"{end - start:.6f} сек"
+        )
+        return result
+
+    return wrapper</code></pre>
+        <div class="callout"><strong>Зверни увагу:</strong> `return result` важливий — так декоратор не губить список, який повернув алгоритм.</div>
+        <aside class="teacher-notes"><strong>Вимір:</strong> це навчальний таймер на один запуск. Для точніших вимірів потрібні повторення, але сьогодні важливіша тенденція.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s21">
+        <p class="eyebrow">Пояснення · декоратор</p>
+        <h2 id="s21">Що відбувається під час виклику?</h2>
+        <div class="explain">
+          <div class="row"><code>@measure_time</code><p>Передає функцію сортування в декоратор.</p></div>
+          <div class="row"><code>start = time.time()</code><p>Записуємо час початку.</p></div>
+          <div class="row"><code>result = func(arr)</code><p>Виконуємо справжній алгоритм на даних.</p></div>
+          <div class="row"><code>end - start</code><p>Обчислюємо тривалість виконання.</p></div>
+          <div class="row"><code>return result</code><p>Повертаємо відсортований список тому, хто викликав функцію.</p></div>
+        </div>
+        <div class="callout"><strong>Важливо:</strong> секундомір показує час лише цього комп’ютера й запуску; Big O допомагає міркувати про великі розміри даних.</div>
+        <aside class="teacher-notes"><strong>Перевірка:</strong> запитайте, що зламається в порівнянні, якщо замість `return result` повернути `None`.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s22">
+        <p class="eyebrow">Фінальний проєкт · main.py</p>
+        <h2 id="s22">Перевір однакові дані трьома способами</h2>
+        <p>У головному файлі створюємо один набір випадкових чисел, запускаємо кожен алгоритм на ньому й перевіряємо збіг результатів.</p>
+        <div class="grid">
+          <article class="card"><span class="tag">Чесне порівняння</span><p>Кожна функція створює власну копію початкового списку.</p></article>
+          <article class="card"><span class="tag green">Перевірка</span><p>Порівнюємо результати між собою та з Python `sorted`.</p></article>
+        </div>
+        <aside class="teacher-notes"><strong>Порада:</strong> почніть із 500–2 000 чисел. Не запускайте квадратичні алгоритми на 100 000 випадкових чисел.</aside>
+      </section>
+
+      <section class="slide code-slide" aria-labelledby="s23">
+        <p class="eyebrow">Код проєкту · main.py</p>
+        <h2 id="s23">Запусти та порівняй</h2>
+        <pre><code>import random
+
+from bubblesort import sort as bubble
+from insertionsort import sort as insertion
+from mergesort import sort as merge
+from utils import measure_time
+
+
+if __name__ == "__main__":
+    data = [random.randint(0, 5000) for _ in range(2000)]
+
+    @measure_time
+    def sort_bubble(arr):
+        return bubble(arr)
+
+    @measure_time
+    def sort_insertion(arr):
+        return insertion(arr)
+
+    @measure_time
+    def sort_merge(arr):
+        return merge(arr)
+
+    bubble_result = sort_bubble(data)
+    insertion_result = sort_insertion(data)
+    merge_result = sort_merge(data)
+
+    assert bubble_result == insertion_result == merge_result
+    assert merge_result == sorted(data)
+    print("Усі алгоритми повернули однаковий результат!")</code></pre>
+        <div class="callout"><strong>Спробуй:</strong> зміни розмір списку, але поступово. При великих `n` Bubble та Insertion Sort можуть стати дуже повільними.</div>
+        <aside class="teacher-notes"><strong>Безпека часу:</strong> на випадкових 2 000 елементах квадратичні методи уже виконують мільйони порівнянь. Для 100 000 запускати лише Merge Sort.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s24">
+        <p class="eyebrow">Пояснення · main.py</p>
+        <h2 id="s24">Як читати головну програму</h2>
+        <div class="explain">
+          <div class="row"><code>from ... import sort as bubble</code><p>Імпортуємо функцію й даємо коротке ім’я, щоб розрізняти алгоритми.</p></div>
+          <div class="row"><code>random.randint(...)</code><p>Створюємо один спільний список випадкових чисел.</p></div>
+          <div class="row"><code>@measure_time</code><p>Обгортаємо кожну функцію таймером.</p></div>
+          <div class="row"><code>return bubble(arr)</code><p>Повертаємо результат алгоритму з обгортки-функції.</p></div>
+          <div class="row"><code>assert ...</code><p>Перевіряємо, що методи не лише швидкі, а й дали правильну відповідь.</p></div>
+        </div>
+        <div class="callout"><strong>Порівнюємо чесно:</strong> алгоритми отримують ті самі дані, а завдяки копіям один запуск не змінює вхід для наступного.</div>
+        <aside class="teacher-notes"><strong>Нюанс Python:</strong> `assert` зупинить програму з помилкою, якщо результати різні. Це корисна перевірка під час розробки.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s25">
+        <p class="eyebrow">Дивимось на результати</p>
+        <h2 id="s25">Що може показати таймер?</h2>
+        <div class="grid three">
+          <article class="card"><span class="tag">Малі списки</span><p>Різниця може бути майже непомітною.</p></article>
+          <article class="card"><span class="tag orange">Більші списки</span><p>`O(n²)` зазвичай починає відставати.</p></article>
+          <article class="card"><span class="tag green">Merge Sort</span><p>`O(n log n)` зручний для великих списків.</p></article>
+        </div>
+        <div class="callout"><strong>Не роби висновок із одного запуску:</strong> результати залежать від комп’ютера, фонових програм і самих даних. Big O описує тенденцію, а не точні секунди.</div>
+        <aside class="teacher-notes"><strong>Варіація:</strong> зробіть заміри для 100, 500 і 1 000 чисел і попросіть учнів записати не лише час, а й очікуване зростання за Big O.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s26">
+        <p class="eyebrow">Важливі уточнення</p>
+        <h2 id="s26">Читай код уважно — навіть коли знаєш назву</h2>
+        <div class="grid">
+          <article class="card"><span class="tag orange">Bubble Sort</span><p>У нашій версії немає дострокової зупинки, тож найкращий випадок — `O(n²)`. `O(n)` матиме версія з прапорцем обмінів.</p></article>
+          <article class="card"><span class="tag green">Merge Sort</span><p>`<=` зливає рівні значення зліва першими. Це зберігає їхній початковий порядок (стабільність).</p></article>
+        </div>
+        <div class="callout"><strong>Пам’ятай:</strong> алгоритм — це конкретні кроки в коді. Складність і властивості визначаються саме реалізацією.</div>
+        <aside class="teacher-notes"><strong>Вчительська примітка:</strong> матеріал уроку називає Bubble Sort найкращий випадок `O(n)` і Merge Sort стабільним, але наведений код не забезпечує цих властивостей без зазначених уточнень.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s27">
+        <p class="eyebrow">Коротка вікторина</p>
+        <h2 id="s27">Як поводиться звичайний Bubble Sort?</h2>
+        <p>Список уже відсортований. У нашому коді немає перевірки, яка завершує цикли достроково. Яка найкраща часова складність цієї реалізації?</p>
+        <div class="quiz-options" data-answer="square" data-explanation="Зовнішній і внутрішній цикли все одно виконують проходи; раннього виходу немає.">
+          <button type="button" data-choice="linear">`O(n)` — він уже впорядкований</button>
+          <button type="button" data-choice="square">`O(n²)` — цикли все одно тривають</button>
+        </div>
+        <p class="quiz-feedback" aria-live="polite"></p>
+        <aside class="teacher-notes"><strong>Обговорення:</strong> попросіть учнів показати рядок коду, який міг би зупинити алгоритм, але відсутній у цій версії.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="s28">
+        <p class="eyebrow">Підсумок</p>
+        <h2 id="s28">Обери стратегію під задачу</h2>
+        <div class="grid">
+          <article class="card"><span class="tag">Bubble</span><p>Зрозумілий для навчання, але повільний на великих списках.</p></article>
+          <article class="card"><span class="tag orange">Insertion</span><p>Простий і добрий для малих або майже відсортованих даних.</p></article>
+          <article class="card"><span class="tag green">Merge</span><p>Стабільно швидка робота `O(n log n)`, потребує додаткової пам’яті.</p></article>
+          <article class="card"><span class="tag">Big O</span><p>Допомагає передбачити, як зросте робота для великого `n`.</p></article>
+        </div>
+        <div class="callout"><strong>Квиток на вихід:</strong> поясни партнеру, чому Merge Sort масштабуються краще за Bubble Sort, і назви базовий випадок рекурсії.</div>
+        <aside class="teacher-notes"><strong>Завершення:</strong> попросіть учнів відповісти своїми словами. Не оцінюйте лише за вживанням термінів — важливе пояснення зв’язку між кроками та результатом.</aside>
+      </section>
+    </main>
+    <footer class="controls">
+      <div class="controls-inner">
+        <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
+        <div class="progress-area">
+          <div class="progress-label" id="progress-label">Слайд 1</div>
+          <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+        <span class="hint">Клавіші ← → · Home · End</span>
+        <button class="nav-button" id="next" type="button" aria-label="Наступний слайд">Далі →</button>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const previous = document.querySelector("#previous");
+      const next = document.querySelector("#next");
+      const progressLabel = document.querySelector("#progress-label");
+      const progressBar = document.querySelector('[role="progressbar"]');
+      const progressFill = document.querySelector("#progress-fill");
+      const notesToggle = document.querySelector("#notes-toggle");
+      let current = 0;
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, position) => {
+          slide.classList.toggle("active", position === current);
+          slide.setAttribute("aria-hidden", position === current ? "false" : "true");
+        });
+        progressLabel.textContent = `Слайд ${current + 1} з ${slides.length}`;
+        progressBar.setAttribute("aria-valuemax", String(slides.length));
+        progressBar.setAttribute("aria-valuenow", String(current + 1));
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${slides[current].querySelector("h1, h2").textContent.trim()} · Урок 11`;
+      }
+
+      previous.addEventListener("click", () => showSlide(current - 1));
+      next.addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", () => {
+        const visible = document.body.classList.toggle("show-notes");
+        notesToggle.setAttribute("aria-pressed", String(visible));
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") showSlide(current + 1);
+        if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(current - 1);
+        if (event.key === "Home") showSlide(0);
+        if (event.key === "End") showSlide(slides.length - 1);
+      });
+      document.querySelectorAll(".quiz-options").forEach((quiz) => {
+        const feedback = quiz.parentElement.querySelector(".quiz-feedback");
+        quiz.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const correct = button.dataset.choice === quiz.dataset.answer;
+            feedback.textContent = correct
+              ? `Так! ${quiz.dataset.explanation}`
+              : `Спробуй ще раз. Підказка: ${quiz.dataset.explanation}`;
+            feedback.className = `quiz-feedback ${correct ? "correct" : "incorrect"}`;
+          });
+        });
+      });
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
