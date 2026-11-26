@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <title>Переривання в Arduino · Урок 11</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b16;
+      --card: #10182a;
+      --panel: #0a1020;
+      --line: #27344a;
+      --text: #f1f5f9;
+      --muted: #c4cfdf;
+      --dim: #8290a6;
+      --cyan: #38d9f5;
+      --amber: #ffca65;
+      --green: #53e2ae;
+      --purple: #c4a0ff;
+      --rose: #ff829b;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 8% 10%, #123040 0, transparent 36%),
+        radial-gradient(ellipse at 95% 95%, #251738 0, transparent 38%),
+        linear-gradient(#121a2a 1px, transparent 1px),
+        linear-gradient(90deg, #121a2a 1px, transparent 1px),
+        var(--bg);
+      background-size: auto, auto, 32px 32px, 32px 32px, auto;
+    }
+    button, input { font: inherit; }
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+    .mono, code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .shell { width: min(1200px, 100%); margin: 0 auto; padding: 0 20px; }
+    header { padding: 12px 0 9px; border-bottom: 1px solid #263044; }
+    .topline, .footline, .slide-head, .sim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+    .brand-mark { width: 11px; height: 11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+    .hint, .counter { color: var(--dim); font-size: 12px; }
+    .counter { color: var(--cyan); border: 1px solid var(--line); background: #10182a; border-radius: 99px; padding: 5px 12px; white-space: nowrap; }
+    .progress { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 99px; background: #172238; }
+    .progress-fill { width: 5%; height: 100%; background: linear-gradient(90deg,var(--cyan),#6385ff,var(--purple)); transition: width .25s ease; }
+    main { flex: 1; display: flex; align-items: center; padding: 16px 0; }
+    .slide { display: none; width: 100%; flex-direction: column; gap: 14px; animation: appear .2s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .slide-head { align-items: flex-end; padding-bottom: 10px; border-bottom: 1px solid #263044; }
+    .eyebrow { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 5px 0 8px; max-width: 1000px; font-size: clamp(32px,5.3vw,64px); line-height: 1.05; }
+    h2 { margin: 4px 0 0; font-size: clamp(21px,3vw,34px); line-height: 1.14; }
+    h3 { margin: 0 0 8px; font-size: 15px; }
+    p, li { color: var(--muted); font-size: 15px; line-height: 1.55; }
+    p { margin: 0 0 9px; }
+    ul, ol { margin: 8px 0; padding-left: 22px; }
+    strong { color: #fff; }
+    .lead { max-width: 850px; font-size: clamp(16px,2vw,20px); }
+    .accent { color: var(--amber); }
+    .cyan { color: var(--cyan); }
+    .green { color: var(--green); }
+    .purple { color: var(--purple); }
+    .rose { color: var(--rose); }
+    .badge { display: inline-flex; align-items: center; padding: 6px 11px; border: 1px solid #426176; border-radius: 10px; background: #0d1a2a; color: #b7eff9; font-size: 12px; }
+    .grid-2, .grid-3, .grid-4, .grid-12 { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .grid-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .grid-4 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .grid-12 { grid-template-columns: repeat(12,minmax(0,1fr)); }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: linear-gradient(145deg,rgba(18,27,45,.96),rgba(9,15,29,.95)); }
+    .glow-cyan { border-color: #286178; box-shadow: 0 0 24px #22d3ee14; }
+    .glow-amber { border-color: #71592b; box-shadow: 0 0 24px #ffca6514; }
+    .glow-green { border-color: #28674f; box-shadow: 0 0 24px #53e2ae14; }
+    .glow-purple { border-color: #594479; box-shadow: 0 0 24px #c4a0ff14; }
+    .glow-rose { border-color: #754052; box-shadow: 0 0 24px #ff829b14; }
+    .panel { padding: 11px 13px; border: 1px solid #29364b; border-radius: 12px; background: var(--panel); }
+    .callout { padding: 13px 15px; border-left: 3px solid var(--amber); border-radius: 0 10px 10px 0; background: #211b11; color: #ffdf9a; }
+    .code-card { overflow: hidden; border: 1px solid #26364f; border-radius: 13px; background: #080d18; }
+    .code-title { padding: 8px 12px; border-bottom: 1px solid #263044; color: var(--dim); font-size: 11px; }
+    pre { max-width: 100%; margin: 0; padding: 13px; overflow: auto; color: #d6e5f7; font-size: 12.5px; line-height: 1.5; tab-size: 2; }
+    .copy-note { padding: 0 12px 10px; color: var(--dim); font-size: 11px; }
+    .sim { display: flex; flex-direction: column; gap: 10px; }
+    .sim-head { flex-wrap: wrap; font-size: 12px; font-weight: 800; }
+    .canvas-wrap { height: 190px; overflow: hidden; border: 1px solid #26344a; border-radius: 12px; background: #060b15; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .control { flex: 1 1 180px; min-width: 140px; padding: 9px 11px; border: 1px solid #29364b; border-radius: 11px; background: #080e1b; }
+    .control-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    .btn { padding: 8px 13px; border: 1px solid #384862; border-radius: 10px; background: #172239; color: var(--text); font-weight: 750; font-size: 12px; cursor: pointer; }
+    .btn:hover { background: #243552; }
+    .btn-primary { border-color: var(--cyan); background: var(--cyan); color: #07101a; }
+    .btn-primary:hover { background: #82eaff; }
+    .btn-warm { border-color: var(--amber); background: var(--amber); color: #1a1306; }
+    .btn:disabled { opacity: .4; cursor: default; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(112px,1fr)); gap: 8px; }
+    .metric { padding: 8px; text-align: center; border: 1px solid #253149; border-radius: 10px; background: #080e1a; }
+    .metric-label { color: var(--dim); font-size: 10px; }
+    .metric-value { margin-top: 3px; font-size: 16px; font-weight: 850; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; background: #10182aeb; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #27344a; text-align: left; vertical-align: top; }
+    th { background: #090f1d; color: var(--cyan); }
+    td { color: var(--muted); }
+    .hero { align-items: center; text-align: center; padding: 20px 0; }
+    .hero .lead { margin: 2px auto 8px; }
+    .hero-pill { padding: 7px 14px; border: 1px solid #246175; border-radius: 99px; background: #0d202b; color: var(--cyan); font-size: 12px; }
+    .teacher-notes { display: none; padding: 10px 12px; border: 1px dashed #7b632f; border-radius: 10px; background: #211b11; color: #ffdfa0; font-size: 12px; line-height: 1.5; }
+    body.show-notes .slide.active .teacher-notes { display: block; }
+    footer { padding: 10px 0; border-top: 1px solid #263044; }
+    .footline { min-height: 36px; }
+    .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #3a4960; cursor: pointer; }
+    .dot.active { width: 22px; background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+    .quiz-options { display: flex; flex-wrap: wrap; gap: 7px; }
+    .quiz-feedback { min-height: 23px; color: var(--dim); font-size: 13px; }
+    .quiz-feedback.correct { color: var(--green); }
+    .quiz-feedback.incorrect { color: var(--amber); }
+    .note { color: var(--dim); font-size: 12px; }
+    .split-screen { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+    .versus { color: var(--dim); font-size: 12px; font-weight: 900; }
+    .pinmap { width: min(100%,520px); margin: auto; }
+    .source { color: var(--dim); font-size: 11px; }
+    @media (max-width: 800px) {
+      .grid-4, .grid-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .span-5, .span-6, .span-7 { grid-column: span 12; }
+      .hint { display: none; }
+      .split-screen { grid-template-columns: 1fr; }
+      .versus { text-align: center; }
+      main { align-items: flex-start; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 0 12px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .brand { font-size: 11px; }
+      .dots { max-width: 120px; }
+      p, li { font-size: 14px; }
+      .card { padding: 13px; }
+      .canvas-wrap { height: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>ARDUINO // ПЕРЕРИВАННЯ</span></div>
+        <div class="topline">
+          <span class="hint mono">← → · Home · End</span>
+          <button id="notesToggle" class="btn" type="button" aria-pressed="false">Нотатки викладача</button>
+          <span id="counter" class="counter mono">Слайд 1 з 20</span>
+        </div>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="20" aria-valuenow="1">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="slides">
+    <section class="slide active hero" aria-labelledby="s1">
+      <span class="hero-pill">Інтерактивний урок · 20 слайдів · Arduino Uno</span>
+      <h1 id="s1">Переривання:<br><span class="accent">як кнопка докликається</span><br>до Arduino</h1>
+      <p class="lead">Уяви: ти робиш домашку, а хтось може покликати тебе в будь-який момент. Як Arduino помічає важливу подію, навіть коли зайнята іншою роботою?</p>
+      <div class="grid-3" style="width:100%;max-width:900px;text-align:left">
+        <div class="card glow-amber"><h3 class="accent">Розберемо</h3><p>Що таке переривання та чим воно відрізняється від постійної перевірки.</p></div>
+        <div class="card glow-cyan"><h3 class="cyan">Покрутимо</h3><p>Симуляції затримки, коротких сигналів і «загублених» подій.</p></div>
+        <div class="card glow-green"><h3 class="green">Запрограмуємо</h3><p>Кнопку на Uno з `attachInterrupt()`, прапорцем і debounce.</p></div>
+      </div>
+      <button class="btn btn-primary" type="button" data-goto="1">Почати урок →</button>
+      <aside class="teacher-notes"><strong>Хук:</strong> попросіть учнів уявити, що вони мають щосекунди перевіряти телефон, чи не написав друг. А тепер порівняйте це з дзвінком, який одразу привертає увагу.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s2">
+      <div class="slide-head"><div><span class="eyebrow">01 · Подія і процесор</span><h2 id="s2">Arduino — маленький диспетчер</h2></div><span class="badge mono">loop() → loop() → loop()</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3 class="cyan">Що Arduino робить?</h3><p>Мікроконтролер — це крихітний комп’ютер на платі. Він швидко виконує інструкції з програми, а `loop()` постійно повторюється.</p><p>Поки програма рахує, блимає LED або читає датчик, назовні може статися подія: натиснули кнопку, прийшов байт, спрацював таймер.</p><div class="callout"><strong>Подія</strong> — щось змінилося, і програмі варто це помітити.</div></div>
+        <div class="card span-7 glow-cyan"><h3>Уявна шкала роботи</h3><div class="canvas-wrap"><canvas id="loopCanvas" aria-label="Анімація циклу loop Arduino"></canvas></div><p class="note">Зелена крапка — програма крок за кроком обходить свій цикл.</p></div>
+      </div>
+      <aside class="teacher-notes">Поясніть, що Arduino не «думає» про все одразу. Вона виконує інструкції по черзі, але дуже швидко.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s3">
+      <div class="slide-head"><div><span class="eyebrow">02 · Спосіб №1</span><h2 id="s3">Polling: перевіряй, перевіряй, перевіряй</h2></div><span class="badge mono">«Кнопка натиснута?»</span></div>
+      <div class="grid-2">
+        <div class="card glow-amber"><h3 class="accent">Як працює опитування</h3><p>Програма сама раз за разом читає вхід:</p><div class="code-card"><div class="code-title mono">Ідея в коді</div><pre><code>void loop() {
+  if (digitalRead(2) == LOW) {
+    // кнопка натиснута
+  }
+  // інші справи
+}</code></pre></div><p>Якщо програма надовго зайнялася іншою справою, наступна перевірка буде пізніше.</p></div>
+        <div class="card"><h3>Аналогія: дивись у вічко</h3><p>Ти кожні кілька секунд перевіряєш, чи прийшла посилка. Просто й зрозуміло, але посилка може лежати за дверима, доки ти знову не глянеш.</p><div class="panel"><strong class="accent">Плюс:</strong> легко налаштувати й передбачити.<br><strong class="rose">Мінус:</strong> можна витрачати час на перевірки або пропустити дуже короткий сигнал.</div></div>
+      </div>
+      <aside class="teacher-notes">Не кажіть, що polling завжди поганий: для багатьох простих задач він найкращий, особливо якщо цикл швидкий і нічого не блокує виконання.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s4">
+      <div class="slide-head"><div><span class="eyebrow">03 · Спосіб №2</span><h2 id="s4">Interrupt: «дзвінок» для процесора</h2></div><span class="badge mono">подія → ISR → назад</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Що означає interrupt?</h3><p>Переривання тимчасово зупиняє звичайний порядок роботи, щоб Arduino швидко відреагувала на важливу подію. Після короткої реакції вона повертається до `loop()`.</p><p>Функція, яку викликають у відповідь на подію, зветься <strong>обробником переривання</strong> або ISR (Interrupt Service Routine).</p><div class="callout"><strong>Як дзвінок:</strong> поки ти читаєш, дзвінок перериває тебе; відповів — продовжив читати.</div></div>
+        <div class="card glow-green"><h3 class="green">На дошці</h3><div class="canvas-wrap"><canvas id="interruptCanvas" aria-label="Анімація виклику обробника переривання"></canvas></div><p class="note">Переривання не робить два завдання одночасно: воно дає події термінову чергу.</p></div>
+      </div>
+      <aside class="teacher-notes">Слово «interrupt» означає «перервати». У мікроконтролері є апаратні механізми, які помічають певні зміни сигналу.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s5">
+      <div class="slide-head"><div><span class="eyebrow">04 · Порівняй сам</span><h2 id="s5">Опитування чи переривання?</h2></div><span class="badge mono">Налаштуй і подивись</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3>Симулятор коротких натискань</h3><p>Уявімо, що датчик видає короткі імпульси. Polling помітить сигнал лише якщо перевірка припаде на час імпульсу. Переривання реагує на кожен фронт сигналу.</p><div class="control"><label class="control-label" for="pollInterval"><span>Пауза між перевірками</span><strong id="pollIntervalLabel" class="cyan">50 мс</strong></label><input id="pollInterval" type="range" min="10" max="120" step="5" value="50"></div><div class="control"><label class="control-label" for="pulseWidth"><span>Тривалість імпульсу</span><strong id="pulseWidthLabel" class="amber">20 мс</strong></label><input id="pulseWidth" type="range" min="5" max="60" step="5" value="20"></div><div class="controls"><button id="runPollSim" class="btn btn-primary" type="button">Запустити 1 секунду</button><button id="resetPollSim" class="btn" type="button">Скинути</button></div></div>
+        <div class="card span-7 glow-cyan sim"><div class="sim-head"><span class="cyan">Порівняй кількість помічених імпульсів</span><span id="pollStatus" class="mono">Готово</span></div><div class="canvas-wrap"><canvas id="pollCanvas" aria-label="Симуляція polling та interrupt"></canvas></div><div class="metrics"><div class="metric"><div class="metric-label">Подій було</div><div id="pollTotal" class="metric-value">0</div></div><div class="metric"><div class="metric-label">Polling помітив</div><div id="pollCaught" class="metric-value amber">—</div></div><div class="metric"><div class="metric-label">Interrupt помітив</div><div id="irqCaught" class="metric-value green">—</div></div></div></div>
+      </div>
+      <p class="note">Спрощена модель для навчання: реальна реакція залежить від часу виконання програми, налаштування входу та плати.</p>
+      <aside class="teacher-notes">Попросіть клас спершу передбачити результат. Змініть паузу polling і ширину імпульсу, після чого перевірте здогадки.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s6">
+      <div class="slide-head"><div><span class="eyebrow">05 · Arduino Uno</span><h2 id="s6">Де на Uno живуть зовнішні переривання?</h2></div><span class="badge mono">Uno R3 · ATmega328P</span></div>
+      <div class="grid-12">
+        <div class="card span-6 glow-amber"><h3 class="accent">Для кнопки — D2 або D3</h3><p>На Arduino Uno R3 для зовнішніх переривань доступні цифрові виводи <strong>D2 (INT0)</strong> і <strong>D3 (INT1)</strong>. У скетчі краще запитувати номер переривання через `digitalPinToInterrupt(pin)`.</p><div class="panel mono"><span class="cyan">Кнопка</span> → D2<br><span class="dim">GND</span> → інший контакт кнопки<br>LED на платі → <span class="green">LED_BUILTIN</span></div></div>
+        <div class="card span-6"><svg class="pinmap" viewBox="0 0 500 245" role="img" aria-label="Схема Arduino Uno з позначеними D2 і D3"><rect x="85" y="18" width="330" height="208" rx="18" fill="#13243a" stroke="#38d9f5" stroke-width="3"/><rect x="205" y="82" width="90" height="68" rx="6" fill="#080d18" stroke="#8290a6" stroke-width="2"/><text x="250" y="110" text-anchor="middle" fill="#c4cfdf" font-size="13">ATmega</text><text x="250" y="131" text-anchor="middle" fill="#c4cfdf" font-size="13">328P</text><g font-family="monospace" font-size="13"><text x="28" y="60" fill="#8290a6">D0</text><text x="28" y="92" fill="#ffca65" font-weight="bold">D2 / INT0</text><text x="28" y="124" fill="#38d9f5" font-weight="bold">D3 / INT1</text><text x="28" y="156" fill="#8290a6">D4</text></g><path d="M66 56h35M66 88h35M66 120h35M66 152h35" stroke="#8290a6" stroke-width="3"/><circle cx="103" cy="88" r="5" fill="#ffca65"/><circle cx="103" cy="120" r="5" fill="#38d9f5"/><text x="250" y="195" text-anchor="middle" fill="#8290a6" font-family="monospace" font-size="12">Arduino Uno R3 · зовнішні INT</text></svg><p class="note">Позначення стосується саме Uno R3; перевіряй pinout своєї ревізії.</p></div>
+      </div>
+      <aside class="teacher-notes">На Uno R3 D2 відповідає INT0, D3 — INT1. `digitalPinToInterrupt()` робить код читабельнішим і допомагає не переплутати цифровий пін з номером джерела переривання.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s7">
+      <div class="slide-head"><div><span class="eyebrow">06 · Види сигналів</span><h2 id="s7">Переривання бувають не лише від кнопки</h2></div><span class="badge mono">джерело → реакція</span></div>
+      <div class="grid-3">
+        <div class="card glow-cyan"><h3 class="cyan">Зовнішній вхід</h3><p>Кнопка, датчик або інша плата змінює логічний рівень на піні.</p><span class="badge mono">RISING · FALLING</span></div>
+        <div class="card glow-purple"><h3 class="purple">Таймер</h3><p>Внутрішній годинник сповіщає, коли минув заданий час або змінився лічильник.</p><span class="badge mono">таймери · PWM</span></div>
+        <div class="card glow-green"><h3 class="green">Інші пристрої</h3><p>Наприклад, UART може повідомити, що прийшли дані. Деталі залежать від мікроконтролера.</p><span class="badge mono">Serial · периферія</span></div>
+      </div>
+      <div class="panel"><strong>Важливо:</strong> різні плати мають різні піни, таймери й можливості. Для початку нам достатньо зовнішнього переривання на D2 Uno.</div>
+      <aside class="teacher-notes">Уточніть, що Arduino — це ціле сімейство плат. Таблиці для однієї плати не завжди підходять для іншої.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s8">
+      <div class="slide-head"><div><span class="eyebrow">07 · Що стається всередині</span><h2 id="s8">Кроки переривання: стоп, запам’ятай, оброби, продовж</h2></div><span class="badge mono">CPU не виконує все одночасно</span></div>
+      <div class="grid-4">
+        <div class="card glow-amber"><h3 class="accent">1. Подія</h3><p>На вході D2 з’явився сигнал, наприклад натиснули кнопку.</p></div>
+        <div class="card glow-cyan"><h3 class="cyan">2. Пауза</h3><p>Процесор завершує поточну інструкцію й зберігає, де зупинився.</p></div>
+        <div class="card glow-purple"><h3 class="purple">3. ISR</h3><p>Виконується коротка функція-обробник події.</p></div>
+        <div class="card glow-green"><h3 class="green">4. Повернення</h3><p>Програма продовжує `loop()` із місця, де її перервали.</p></div>
+      </div>
+      <div class="card"><div class="sim-head"><strong class="cyan">Міні-анімація процесора</strong><span class="note">натисни, щоб подати подію</span></div><div class="canvas-wrap"><canvas id="cpuCanvas" aria-label="Схема зупинки програми та виконання ISR"></canvas></div><div class="controls"><button id="cpuEvent" class="btn btn-warm" type="button">⚡ Подати переривання</button><span id="cpuStatus" class="note" aria-live="polite">loop() працює</span></div></div>
+      <aside class="teacher-notes">Не потрібно заглиблюватися у регістри та стек процесора. Достатньо послідовності: зафіксував місце → виконав обробник → повернувся.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s9">
+      <div class="slide-head"><div><span class="eyebrow">08 · ISR</span><h2 id="s9">Обробник має бути дуже коротким</h2></div><span class="badge mono">ISR = швидко позначити подію</span></div>
+      <div class="grid-2">
+        <div class="card glow-green"><h3 class="green">Роби</h3><ul><li>Постав прапорець або збільш лічильник.</li><li>Збережи мінімум даних.</li><li>Повернись до `loop()` якнайшвидше.</li></ul></div>
+        <div class="card glow-rose"><h3 class="rose">Не роби</h3><ul><li>Не викликай `delay()`.</li><li>Не друкуй через `Serial` з ISR.</li><li>Не виконуй довгих обчислень чи очікувань.</li></ul></div>
+      </div>
+      <div class="callout"><strong>Чому?</strong> Поки ISR зайнята, інші справи затримуються. Деякі повторні сигнали можуть злитись або чекати.</div>
+      <aside class="teacher-notes">Хороша ISR схожа на секретаря: записала «є повідомлення» і повернулася до інших справ; не переказує всю історію телефоном.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s10">
+      <div class="slide-head"><div><span class="eyebrow">09 · Код: polling</span><h2 id="s10">Спершу той самий приклад без переривання</h2></div><span class="badge mono">кнопка між D2 і GND</span></div>
+      <div class="grid-12">
+        <div class="card span-6"><h3>Читаємо стан в `loop()`</h3><div class="code-card"><div class="code-title mono">Простий скетч опитування</div><pre><code>const byte buttonPin = 2;
+const byte ledPin = LED_BUILTIN;
+
+void setup() {
+  pinMode(buttonPin, INPUT_PULLUP);
+  pinMode(ledPin, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(buttonPin) == LOW) {
+    digitalWrite(ledPin, HIGH);
+  } else {
+    digitalWrite(ledPin, LOW);
+  }
+}</code></pre></div></div>
+        <div class="card span-6 glow-amber"><h3 class="accent">Що робить `INPUT_PULLUP`?</h3><p>Вхід за замовчуванням підтягнутий до HIGH. Натиснута кнопка з’єднує D2 із GND, тому значення стає LOW.</p><div class="panel">Відпущено: <strong class="green">HIGH</strong><br>Натиснуто: <strong class="amber">LOW</strong></div><p>Цикл читає кнопку дуже часто. Якщо додати довгий `delay()`, реакція запізниться.</p></div>
+      </div>
+      <aside class="teacher-notes">На цьому слайді LED світиться, поки кнопку затиснуто. Це контрольний приклад для порівняння з interrupt-версією.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s11">
+      <div class="slide-head"><div><span class="eyebrow">10 · Код: під’єднуємо ISR</span><h2 id="s11">`attachInterrupt()` під’єднує функцію до події</h2></div><span class="badge mono">FALLING: HIGH → LOW</span></div>
+      <div class="grid-12">
+        <div class="card span-7"><div class="code-card"><div class="code-title mono">Кнопка натиснута — ISR ставить прапорець</div><pre><code>const byte buttonPin = 2;
+volatile bool buttonEvent = false;
+
+void onButtonPress() {
+  buttonEvent = true;  // тільки позначаємо подію
+}
+
+void setup() {
+  pinMode(buttonPin, INPUT_PULLUP);
+  attachInterrupt(
+    digitalPinToInterrupt(buttonPin),
+    onButtonPress,
+    FALLING
+  );
+}
+
+void loop() {
+  // основна програма працює тут
+}</code></pre></div></div>
+        <div class="card span-5 glow-cyan"><h3 class="cyan">Навіщо три аргументи?</h3><ol><li><code>digitalPinToInterrupt(2)</code> — пін події.</li><li><code>onButtonPress</code> — що викликати.</li><li><code>FALLING</code> — реагувати на спад сигналу HIGH → LOW.</li></ol><p>Напиши ім’я ISR без дужок: ми передаємо функцію, а не запускаємо її зараз.</p></div>
+      </div>
+      <aside class="teacher-notes">Інші режими: `RISING` — LOW→HIGH, `CHANGE` — будь-яка зміна, `LOW` — рівень LOW. Доступність режимів залежить від плати й API.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s12">
+      <div class="slide-head"><div><span class="eyebrow">11 · Прапорець і `volatile`</span><h2 id="s12">ISR сигналить, `loop()` виконує справжню роботу</h2></div><span class="badge mono">коротко і безпечно</span></div>
+      <div class="grid-12">
+        <div class="card span-7"><div class="code-card"><div class="code-title mono">Повний приклад: натиснув — LED перемкнувся</div><pre><code>const byte buttonPin = 2;
+volatile bool buttonEvent = false;
+bool ledOn = false;
+
+void onButtonPress() {
+  buttonEvent = true;
+}
+
+void setup() {
+  pinMode(buttonPin, INPUT_PULLUP);
+  pinMode(LED_BUILTIN, OUTPUT);
+  attachInterrupt(digitalPinToInterrupt(buttonPin),
+                  onButtonPress, FALLING);
+}
+
+void loop() {
+  noInterrupts();
+  bool event = buttonEvent;
+  buttonEvent = false;
+  interrupts();
+
+  if (event) {
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn);
+  }
+}</code></pre></div></div>
+        <div class="card span-5 glow-purple"><h3 class="purple">Що таке `volatile`?</h3><p>Це підказка компілятору: значення змінюється несподівано — наприклад, з ISR. Тому прочитуй його щоразу, а не вважай незмінним.</p><p>На 8-бітному Uno читання `bool` зазвичай відбувається однією операцією. Коротка критична ділянка тут показує безпечний шаблон «прочитати й очистити».</p><p class="note">Не вимикай переривання надовго: це теж затримує інші події.</p></div>
+      </div>
+      <aside class="teacher-notes">Прапорець як записка на столі: ISR залишає записку, loop читає її й виконує повну дію. `volatile` не робить операцію автоматично атомарною.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s13">
+      <div class="slide-head"><div><span class="eyebrow">12 · Обмеження й правила</span><h2 id="s13">Чому `delay()` і `Serial` — погана ідея в ISR?</h2></div><span class="badge mono">не затримуй весь клас</span></div>
+      <div class="grid-3">
+        <div class="card glow-rose"><h3 class="rose">`delay(1000)`</h3><p>Обробник зависне на секунду. Інші справи та переривання чекатимуть.</p></div>
+        <div class="card glow-amber"><h3 class="accent">`Serial.println()`</h3><p>Передавання даних може чекати буфер або інші переривання. Виводь повідомлення з `loop()`.</p></div>
+        <div class="card glow-purple"><h3 class="purple">Спільні змінні</h3><p>Позначай потрібні змінні `volatile`. Для багатобайтових даних на 8-бітному AVR потрібен короткий захист під час читання.</p></div>
+      </div>
+      <div class="panel"><strong class="green">Добрий шаблон:</strong> ISR тільки повідомляє про подію. Усе повільне — екран, Serial, обчислення — виконує `loop()`.</div>
+      <aside class="teacher-notes">Не перевантажуйте поняттям атомарності. Достатньо пояснити, що на Uno змінна типу `unsigned long` не читається одним простим кроком.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s14">
+      <div class="slide-head"><div><span class="eyebrow">13 · Кнопки в реальному світі</span><h2 id="s14">Один натиск може виглядати як багато</h2></div><span class="badge mono">брязкіт контактів</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3 class="amber">Що таке debounce?</h3><p>Механічна кнопка не перемикається ідеально: її металеві контакти кілька мілісекунд «підстрибують». Arduino може побачити кілька фронтів замість одного.</p><p><strong>Debounce</strong> — спосіб відкинути ці дуже швидкі повтори, щоб один натиск став однією подією.</p><div class="panel"><strong>Принцип:</strong> прийняти перший сигнал, а наступні ігнорувати приблизно 30–50 мс.</div></div>
+        <div class="card span-7 glow-amber"><div class="sim-head"><strong class="accent">Натисни кнопку — порівняй лічильники</strong><span class="note">демо брязкоту</span></div><div class="canvas-wrap"><canvas id="bounceCanvas" aria-label="Графік брязкоту кнопки"></canvas></div><div class="controls"><button id="bouncePress" class="btn btn-warm" type="button">Натиснути кнопку</button><button id="bounceReset" class="btn" type="button">Скинути лічильники</button></div><div class="metrics"><div class="metric"><div class="metric-label">Сирі фронти</div><div id="rawCount" class="metric-value rose">0</div></div><div class="metric"><div class="metric-label">З debounce</div><div id="cleanCount" class="metric-value green">0</div></div></div></div>
+      </div>
+      <aside class="teacher-notes">У симуляції один фізичний натиск створює умовні кілька фронтів. Реальний брязкіт залежить від кнопки й схеми; для важливих систем варто тестувати й підбирати фільтрацію.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s15">
+      <div class="slide-head"><div><span class="eyebrow">14 · Час реакції</span><h2 id="s15">Наскільки швидко Arduino помічає сигнал?</h2></div><span class="badge mono">довгі справи сповільнюють polling</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3>Спробуй змінити тривалість циклу</h3><p>Якщо програма повертається до читання кнопки лише після довгої задачі, polling може затриматися майже на всю її тривалість. Зовнішнє переривання спрацьовує, щойно процесор може його обслужити.</p><div class="control"><label class="control-label" for="workTime"><span>Тривалість іншої справи</span><strong id="workTimeLabel" class="amber">100 мс</strong></label><input id="workTime" type="range" min="10" max="500" step="10" value="100"></div><div class="controls"><button id="injectEvent" class="btn btn-primary" type="button">Подати подію</button><span id="latencyText" class="note" aria-live="polite">Натисни, щоб побачити реакцію</span></div></div>
+        <div class="card span-7 glow-cyan"><h3 class="cyan">Місце події у циклі змінює затримку polling</h3><div class="canvas-wrap"><canvas id="latencyCanvas" aria-label="Порівняння часу реакції polling та interrupt"></canvas></div><div class="metrics"><div class="metric"><div class="metric-label">Polling, приблизно</div><div id="pollLatency" class="metric-value amber">—</div></div><div class="metric"><div class="metric-label">Interrupt, модель</div><div class="metric-value green">дуже швидко*</div></div></div></div>
+      </div>
+      <p class="note">* У реальності interrupt має скінченну затримку: CPU може завершувати інструкцію або обробляти іншу подію.</p>
+      <aside class="teacher-notes">При натисканні симуляція обирає випадкову точку в циклі. Це демонструє, чому polling може мати різний час реакції.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s16">
+      <div class="slide-head"><div><span class="eyebrow">15 · Події надто часто</span><h2 id="s16">А що, якщо ISR не встигає за подіями?</h2></div><span class="badge mono">це не нескінченна черга</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3 class="purple">Подія може чекати, але не безмежно</h3><p>На Uno повторна подія може позначитись апаратним прапорцем. Якщо ISR зайнята, окремі події можуть злитись: один прапорець не зберігає точну кількість усіх фронтів.</p><p>Тому не рахуй надшвидкі імпульси повільною ISR. Для точних імпульсів краще використати лічильник/таймер апаратно або інший відповідний підхід.</p><div class="control"><label class="control-label" for="eventGap"><span>Інтервал між подіями</span><strong id="eventGapLabel" class="cyan">20 мс</strong></label><input id="eventGap" type="range" min="2" max="100" step="2" value="20"></div><div class="control"><label class="control-label" for="isrLength"><span>Час роботи ISR</span><strong id="isrLengthLabel" class="purple">5 мс</strong></label><input id="isrLength" type="range" min="1" max="40" step="1" value="5"></div><button id="runQueueSim" class="btn btn-primary" type="button">Симулювати 1 секунду</button></div>
+        <div class="card span-7 glow-purple"><div class="sim-head"><strong class="purple">Спрощена модель однієї pending-події</strong><span id="queueStatus" class="note">Готово</span></div><div class="canvas-wrap"><canvas id="queueCanvas" aria-label="Симуляція частих подій і зайнятої ISR"></canvas></div><div class="metrics"><div class="metric"><div class="metric-label">Подій на вході</div><div id="queueTotal" class="metric-value">—</div></div><div class="metric"><div class="metric-label">Оброблено</div><div id="queueHandled" class="metric-value green">—</div></div><div class="metric"><div class="metric-label">Злилося / пропущено</div><div id="queueMerged" class="metric-value rose">—</div></div></div></div>
+      </div>
+      <p class="note">Навчальна модель, а не точний цикл ATmega328P: реальні результати залежать від таймінгів і периферії.</p>
+      <aside class="teacher-notes">Ця симуляція навмисно спрощена. Головний висновок: ISR коротка, а апаратні прапорці не є буфером для безмежної кількості імпульсів.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s17">
+      <div class="slide-head"><div><span class="eyebrow">16 · Інші Arduino-плати</span><h2 id="s17">Uno, класичний Nano та Mega 2560</h2></div><span class="badge mono">перевіряй конкретну модель</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Плата</th><th>Мікроконтролер</th><th>Зовнішні interrupt-піни</th><th>Що запам’ятати</th></tr></thead><tbody><tr><td><strong>Uno R3</strong></td><td>ATmega328P</td><td class="amber">D2, D3</td><td>Зручна стартова плата.</td></tr><tr><td><strong>Nano classic</strong></td><td>ATmega328P</td><td class="cyan">D2, D3</td><td>Схожий мікроконтролер, компактніша плата.</td></tr><tr><td><strong>Mega 2560</strong></td><td>ATmega2560</td><td class="green">D2, D3, D18–D21</td><td>Більше входів та ресурсів для складніших проєктів.</td></tr></tbody></table></div>
+      <div class="grid-2"><div class="card glow-cyan"><h3 class="cyan">Спільний прийом у коді</h3><p>Використовуй `digitalPinToInterrupt(pin)` і перевір таблицю переривань для своєї плати.</p></div><div class="card glow-amber"><h3 class="accent">Назва Nano — не вся історія</h3><p>У новіших Nano інший мікроконтролер, тому можливості можуть відрізнятися від класичного Nano на ATmega328P.</p></div></div>
+      <p class="source">Довідково: Arduino Language Reference — attachInterrupt(); документація плат Uno Rev3, Nano classic, Mega 2560 Rev3.</p>
+      <aside class="teacher-notes">Не плутайте класичний Nano з Nano Every або Nano 33. Назва сімейства однакова, але мікроконтролери й можливості різні.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s18">
+      <div class="slide-head"><div><span class="eyebrow">17 · Обирай інструмент</span><h2 id="s18">Коли polling, interrupt, а коли таймер?</h2></div><span class="badge mono">переривання — інструмент, не магія</span></div>
+      <div class="grid-3">
+        <div class="card glow-amber"><h3 class="accent">Polling</h3><p>Обери, якщо подій небагато, цикл швидкий і код простий.</p><p><strong>Приклад:</strong> раз на секунду прочитати температуру.</p></div>
+        <div class="card glow-cyan"><h3 class="cyan">Interrupt</h3><p>Обери, якщо подія може статися будь-коли й затримувати її небажано.</p><p><strong>Приклад:</strong> кнопка, імпульс датчика.</p></div>
+        <div class="card glow-purple"><h3 class="purple">Таймер</h3><p>Обери, якщо потрібен регулярний точний інтервал або вимір часу.</p><p><strong>Приклад:</strong> періодичне оновлення без `delay()`.</p></div>
+      </div>
+      <div class="panel"><strong>Пам’ятай:</strong> interrupt не робить програму автоматично швидшою. Довга ISR може зробити її менш чуйною.</div>
+      <aside class="teacher-notes">Попросіть придумати приклад, де polling простіший за interrupt. Добрі відповіді: зчитування температури, перемикач режиму в простому меню.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s19">
+      <div class="slide-head"><div><span class="eyebrow">18 · Практична робота</span><h2 id="s19">Збираємо кнопку-перемикач без брязкоту</h2></div><span class="badge mono">Uno R3 · D2 → кнопка → GND</span></div>
+      <div class="grid-12">
+        <div class="card span-5"><h3 class="green">З’єднання</h3><ol><li>Кнопка одним боком до D2.</li><li>Іншим боком до GND.</li><li>LED використовує `LED_BUILTIN`.</li><li>Вбудований `INPUT_PULLUP` не потребує зовнішнього резистора для цієї схеми.</li></ol><div class="callout"><strong>Обережно:</strong> не замикай 5V напряму на GND.</div></div>
+        <div class="card span-7 glow-green"><div class="code-card"><div class="code-title mono">Повний приклад · короткий ISR + debounce у loop()</div><pre><code>const byte buttonPin = 2;
+volatile bool buttonEvent = false;
+bool ledOn = false;
+unsigned long lastAccepted = 0;
+const unsigned long debounceMs = 50;
+
+void onButtonPress() {
+  buttonEvent = true;
+}
+
+void setup() {
+  pinMode(buttonPin, INPUT_PULLUP);
+  pinMode(LED_BUILTIN, OUTPUT);
+  attachInterrupt(digitalPinToInterrupt(buttonPin),
+                  onButtonPress, FALLING);
+}
+
+void loop() {
+  noInterrupts();
+  bool event = buttonEvent;
+  buttonEvent = false;
+  interrupts();
+
+  unsigned long now = millis();
+  if (event && now - lastAccepted >= debounceMs) {
+    lastAccepted = now;
+    ledOn = !ledOn;
+    digitalWrite(LED_BUILTIN, ledOn);
+  }
+}</code></pre></div></div>
+      </div>
+      <p class="note">Завантаж скетч у Uno й натисни кнопку. Для іншої плати спершу звір номер interrupt-піну.</p>
+      <aside class="teacher-notes">Код призначений для Arduino Uno R3 / класичного Nano з Arduino AVR core. Для серйозного debounce може знадобитися підлаштувати час під конкретну кнопку.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s20">
+      <div class="slide-head"><div><span class="eyebrow">19 · Фініш</span><h2 id="s20">Шпаргалка: три речі, які варто запам’ятати</h2></div><span class="badge mono">ти керуєш увагою Arduino</span></div>
+      <div class="grid-3">
+        <div class="card glow-cyan"><h3 class="cyan">1. Переривання</h3><p>Подія тимчасово відволікає CPU від `loop()` до короткого обробника ISR.</p></div>
+        <div class="card glow-purple"><h3 class="purple">2. Короткий ISR</h3><p>Постав прапорець або збережи дані; повну роботу залиш для `loop()`.</p></div>
+        <div class="card glow-amber"><h3 class="accent">3. Перевір плату</h3><p>Номери interrupt-пінів та можливості різняться між моделями Arduino.</p></div>
+      </div>
+      <div class="card"><h3>Самоперевірка</h3><div class="quiz-options" data-answer="flag" data-explanation="ISR має бути короткою; вона ставить прапорець, а loop виконує повільні дії."><button class="btn" type="button" data-choice="serial">Друкувати довгу історію через Serial усередині ISR</button><button class="btn" type="button" data-choice="flag">Поставити прапорець і обробити його в loop()</button><button class="btn" type="button" data-choice="delay">Зробити delay(500) у ISR</button></div><div class="quiz-feedback" aria-live="polite"></div></div>
+      <div class="controls"><button class="btn btn-primary" type="button" data-goto="4">↺ До симуляції polling</button><button class="btn" type="button" data-goto="13">До debounce</button><button class="btn" type="button" data-goto="18">До практичного коду</button></div>
+      <aside class="teacher-notes">Попросіть кожного пояснити interrupt однією фразою, не використовуючи слово «магія». Гарний варіант: «подія тимчасово зупиняє звичайний код, щоб швидко виконати коротку реакцію».</aside>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footline">
+      <button id="previous" class="btn" type="button" aria-label="Попередній слайд">← Назад</button>
+      <div id="dots" class="dots" aria-label="Перейти до слайду"></div>
+      <button id="next" class="btn btn-primary" type="button" aria-label="Наступний слайд">Далі →</button>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const previous = document.querySelector("#previous");
+      const next = document.querySelector("#next");
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector(".progress");
+      const progressFill = document.querySelector("#progressFill");
+      const dots = document.querySelector("#dots");
+      const notesToggle = document.querySelector("#notesToggle");
+      let current = 0;
+      const $ = (id) => document.getElementById(id);
+
+      slides.forEach((_, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "dot";
+        dot.setAttribute("aria-label", `Перейти до слайду ${index + 1}`);
+        dot.addEventListener("click", () => showSlide(index));
+        dots.append(dot);
+      });
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === current);
+          slide.setAttribute("aria-hidden", String(i !== current));
+        });
+        Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("active", i === current));
+        counter.textContent = `Слайд ${current + 1} з ${slides.length}`;
+        progress.setAttribute("aria-valuemax", String(slides.length));
+        progress.setAttribute("aria-valuenow", String(current + 1));
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${slides[current].querySelector("h1, h2")?.textContent.trim() || "Переривання"} · Урок 11`;
+        requestAnimationFrame(() => drawStaticCanvases());
+      }
+
+      previous.addEventListener("click", () => showSlide(current - 1));
+      next.addEventListener("click", () => showSlide(current + 1));
+      document.querySelectorAll("[data-goto]").forEach((button) => {
+        button.addEventListener("click", () => showSlide(Number(button.dataset.goto)));
+      });
+      notesToggle.addEventListener("click", () => {
+        const visible = document.body.classList.toggle("show-notes");
+        notesToggle.setAttribute("aria-pressed", String(visible));
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") showSlide(current + 1);
+        if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(current - 1);
+        if (event.key === "Home") showSlide(0);
+        if (event.key === "End") showSlide(slides.length - 1);
+      });
+      document.querySelectorAll(".quiz-options").forEach((quiz) => {
+        const feedback = quiz.parentElement.querySelector(".quiz-feedback");
+        quiz.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const correct = button.dataset.choice === quiz.dataset.answer;
+            feedback.textContent = correct ? `Так! ${quiz.dataset.explanation}` : `Спробуй ще раз. Підказка: ${quiz.dataset.explanation}`;
+            feedback.className = `quiz-feedback ${correct ? "correct" : "incorrect"}`;
+          });
+        });
+      });
+
+      function canvasInfo(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.round(rect.width * dpr);
+        const height = Math.round(rect.height * dpr);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      }
+
+      function clearCanvas(id) {
+        const info = canvasInfo($(id));
+        if (!info) return null;
+        info.ctx.clearRect(0, 0, info.w, info.h);
+        return info;
+      }
+
+      function drawStaticCanvases() {
+        drawLoop();
+        drawInterrupt();
+        drawPoll();
+        drawCpu();
+        drawBounce();
+        drawLatency();
+        drawQueue();
+      }
+
+      function drawLoop() {
+        const info = clearCanvas("loopCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.strokeStyle = "#26344a"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(40, h / 2); ctx.lineTo(w - 40, h / 2); ctx.stroke();
+        const labels = ["читати", "рахувати", "оновити", "знову"];
+        labels.forEach((label, i) => {
+          const x = 55 + i * (w - 110) / 3;
+          ctx.fillStyle = i === 1 ? "#53e2ae" : "#38d9f5";
+          ctx.beginPath(); ctx.arc(x, h / 2, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#c4cfdf"; ctx.font = "12px monospace"; ctx.textAlign = "center";
+          ctx.fillText(label, x, h / 2 + 30);
+        });
+        ctx.fillStyle = "#8290a6"; ctx.textAlign = "left"; ctx.fillText("loop()", 14, 22);
+      }
+
+      function drawInterrupt() {
+        const info = clearCanvas("interruptCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const y = h / 2;
+        ctx.strokeStyle = "#35445b"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(w - 20, y); ctx.stroke();
+        const blocks = [
+          { x: w * .12, label: "loop()" , color: "#38d9f5", width: w * .28 },
+          { x: w * .42, label: "ISR", color: "#ffca65", width: w * .17 },
+          { x: w * .62, label: "loop()", color: "#53e2ae", width: w * .28 }
+        ];
+        blocks.forEach(({ x, label, color, width }) => {
+          ctx.fillStyle = color + "22"; ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(x, y - 25, width, 50, 9); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = color; ctx.font = "bold 13px monospace"; ctx.textAlign = "center";
+          ctx.fillText(label, x + width / 2, y + 5);
+        });
+        ctx.fillStyle = "#8290a6"; ctx.font = "11px monospace"; ctx.textAlign = "center";
+        ctx.fillText("подія ⚡", w * .5, y - 42);
+      }
+
+      let pollResult = null;
+      function drawPoll() {
+        const info = clearCanvas("pollCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const interval = Number($("pollInterval").value);
+        const pulse = Number($("pulseWidth").value);
+        $("pollIntervalLabel").textContent = `${interval} мс`;
+        $("pulseWidthLabel").textContent = `${pulse} мс`;
+        const count = 8;
+        const startX = 44, endX = w - 18, span = endX - startX;
+        const row1 = h * .38, row2 = h * .72;
+        ctx.font = "11px monospace"; ctx.textAlign = "left"; ctx.fillStyle = "#8290a6";
+        ctx.fillText("Імпульси", 9, row1 - 20);
+        ctx.fillText("Перевірка", 9, row2 - 20);
+        ctx.strokeStyle = "#26344a"; ctx.lineWidth = 1;
+        [row1, row2].forEach(y => { ctx.beginPath(); ctx.moveTo(startX, y); ctx.lineTo(endX, y); ctx.stroke(); });
+        let caught = 0;
+        for (let i = 0; i < count; i++) {
+          const t = i * 120 + 20;
+          const x = startX + t / 1000 * span;
+          const width = pulse / 1000 * span;
+          ctx.fillStyle = "#ffca65";
+          ctx.fillRect(x, row1 - 10, Math.max(2, width), 10);
+          const sample = Math.ceil(t / interval) * interval;
+          const seen = sample < t + pulse;
+          if (seen) caught++;
+        }
+        for (let t = 0; t <= 1000; t += interval) {
+          const x = startX + t / 1000 * span;
+          ctx.strokeStyle = "#38d9f5"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x, row2 - 8); ctx.lineTo(x, row2 + 8); ctx.stroke();
+        }
+        ctx.fillStyle = "#8290a6"; ctx.textAlign = "left"; ctx.fillText("0 мс", startX, h - 9);
+        ctx.textAlign = "right"; ctx.fillText("1000 мс", endX, h - 9);
+        if (!pollResult) {
+          $("pollCaught").textContent = "—";
+          $("irqCaught").textContent = "—";
+        }
+        return { caught, count };
+      }
+      $("pollInterval").addEventListener("input", drawPoll);
+      $("pulseWidth").addEventListener("input", drawPoll);
+      $("runPollSim").addEventListener("click", () => {
+        pollResult = drawPoll();
+        $("pollTotal").textContent = String(pollResult.count);
+        $("pollCaught").textContent = String(pollResult.caught);
+        $("irqCaught").textContent = String(pollResult.count);
+        $("pollStatus").textContent = "Симуляцію завершено";
+      });
+      $("resetPollSim").addEventListener("click", () => {
+        pollResult = null;
+        $("pollTotal").textContent = "0";
+        $("pollCaught").textContent = "—";
+        $("irqCaught").textContent = "—";
+        $("pollStatus").textContent = "Готово";
+        drawPoll();
+      });
+
+      let cpuBusyUntil = 0;
+      let cpuPulse = 0;
+      function drawCpu() {
+        const info = clearCanvas("cpuCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const y = h * .55, now = performance.now();
+        ctx.strokeStyle = "#29374d"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(22, y); ctx.lineTo(w - 22, y); ctx.stroke();
+        const blocks = [
+          [w * .08, w * .31, "#38d9f5", "loop()"],
+          [w * .39, w * .17, now < cpuBusyUntil ? "#ffca65" : "#ffca6555", "ISR"],
+          [w * .58, w * .32, "#53e2ae", "loop()"]
+        ];
+        blocks.forEach(([x, width, color, label]) => {
+          ctx.fillStyle = String(color) + "22"; ctx.strokeStyle = String(color); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(Number(x), y - 22, Number(width), 44, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = String(color); ctx.font = "bold 13px monospace"; ctx.textAlign = "center";
+          ctx.fillText(String(label), Number(x) + Number(width) / 2, y + 5);
+        });
+        ctx.fillStyle = "#8290a6"; ctx.font = "11px monospace"; ctx.textAlign = "left";
+        ctx.fillText(now < cpuBusyUntil ? "ISR виконується…" : "процесор", 12, 18);
+        if (now < cpuBusyUntil) requestAnimationFrame(drawCpu);
+      }
+      $("cpuEvent").addEventListener("click", () => {
+        cpuBusyUntil = performance.now() + 700;
+        cpuPulse++;
+        $("cpuStatus").textContent = `ISR виконалась (${cpuPulse}) → назад до loop()`;
+        drawCpu();
+      });
+
+      let bounceRaw = 0, bounceClean = 0, bounceTimes = [];
+      function drawBounce() {
+        const info = clearCanvas("bounceCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const left = 34, right = w - 12, top = 25, bottom = h - 25;
+        ctx.strokeStyle = "#26344a"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(left, bottom); ctx.lineTo(right, bottom); ctx.stroke();
+        ctx.fillStyle = "#8290a6"; ctx.font = "11px monospace"; ctx.textAlign = "left";
+        ctx.fillText("один натиск → кілька швидких фронтів", left, 16);
+        const span = right - left;
+        ctx.strokeStyle = "#ff829b"; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        let high = true;
+        const points = [0, ...bounceTimes, 900];
+        points.forEach((t, i) => {
+          const x = left + t / 900 * span, y = high ? top : bottom;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          high = !high;
+        });
+        ctx.lineTo(right, high ? top : bottom); ctx.stroke();
+        ctx.strokeStyle = "#53e2ae"; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(left, top + 18); ctx.lineTo(right, top + 18); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#53e2ae"; ctx.fillText("після debounce: 1 прийнята подія", left, bottom + 16);
+      }
+      $("bouncePress").addEventListener("click", () => {
+        bounceRaw += 5;
+        bounceClean += 1;
+        bounceTimes = [0, 8, 15, 23, 31, 47].map(t => t + Math.random() * 4);
+        $("rawCount").textContent = String(bounceRaw);
+        $("cleanCount").textContent = String(bounceClean);
+        drawBounce();
+      });
+      $("bounceReset").addEventListener("click", () => {
+        bounceRaw = 0; bounceClean = 0; bounceTimes = [];
+        $("rawCount").textContent = "0";
+        $("cleanCount").textContent = "0";
+        drawBounce();
+      });
+
+      let latency = null;
+      function drawLatency() {
+        const info = clearCanvas("latencyCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const work = Number($("workTime").value);
+        $("workTimeLabel").textContent = `${work} мс`;
+        const pad = 38, width = w - pad * 2;
+        const row1 = h * .38, row2 = h * .72;
+        const delay = latency === null ? work / 2 : latency;
+        ctx.font = "11px monospace"; ctx.fillStyle = "#8290a6"; ctx.textAlign = "left";
+        ctx.fillText("Polling", 8, row1 + 4); ctx.fillText("Interrupt", 8, row2 + 4);
+        [[row1, delay, "#ffca65"], [row2, 1, "#53e2ae"]].forEach(([y, val, color]) => {
+          ctx.strokeStyle = "#334258"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + width, y); ctx.stroke();
+          ctx.fillStyle = color; ctx.beginPath(); ctx.arc(pad + Math.min(Number(val) / 500, 1) * width, y, 7, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.strokeStyle = "#fff"; ctx.setLineDash([4, 4]); ctx.beginPath();
+        const eventX = pad + width * .28;
+        ctx.moveTo(eventX, 15); ctx.lineTo(eventX, h - 16); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#fff"; ctx.fillText("подія", eventX + 5, 15);
+        ctx.fillStyle = "#8290a6"; ctx.fillText("0 мс", pad, h - 6); ctx.textAlign = "right"; ctx.fillText("500 мс", pad + width, h - 6);
+      }
+      $("workTime").addEventListener("input", drawLatency);
+      $("injectEvent").addEventListener("click", () => {
+        const work = Number($("workTime").value);
+        latency = Math.round(Math.random() * work);
+        $("pollLatency").textContent = `~${latency} мс`;
+        $("latencyText").textContent = `Подія припала на середину роботи циклу`;
+        drawLatency();
+      });
+
+      let queueResult = null;
+      function drawQueue() {
+        const info = clearCanvas("queueCanvas");
+        if (!info) return;
+        const { ctx, w, h } = info;
+        const gap = Number($("eventGap").value);
+        const isr = Number($("isrLength").value);
+        $("eventGapLabel").textContent = `${gap} мс`;
+        $("isrLengthLabel").textContent = `${isr} мс`;
+        const y = h * .5, left = 24, right = w - 18, span = right - left;
+        ctx.strokeStyle = "#27354c"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+        for (let t = 0; t <= 1000; t += gap) {
+          const x = left + t / 1000 * span;
+          ctx.strokeStyle = "#c4a0ff"; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke();
+        }
+        if (!queueResult) {
+          ctx.fillStyle = "#8290a6"; ctx.font = "12px monospace"; ctx.textAlign = "center";
+          ctx.fillText("фіолетові риски = вхідні події", w / 2, y - 24);
+          $("queueTotal").textContent = "—"; $("queueHandled").textContent = "—"; $("queueMerged").textContent = "—";
+        }
+      }
+      ["eventGap", "isrLength"].forEach(id => $(id).addEventListener("input", drawQueue));
+      $("runQueueSim").addEventListener("click", () => {
+        const gap = Number($("eventGap").value);
+        const isr = Number($("isrLength").value);
+        const total = Math.floor(1000 / gap);
+        let busyUntil = -1, pending = false, handled = 0, merged = 0;
+        for (let t = 0; t < 1000; t += gap) {
+          if (t < busyUntil) {
+            if (!pending) pending = true;
+            else merged++;
+          } else {
+            handled++;
+            busyUntil = t + isr;
+            if (pending) {
+              handled++;
+              pending = false;
+              busyUntil += isr;
+            }
+          }
+        }
+        if (pending) handled++;
+        queueResult = { total, handled: Math.min(total, handled), merged: Math.max(0, total - Math.min(total, handled)) };
+        $("queueTotal").textContent = String(queueResult.total);
+        $("queueHandled").textContent = String(queueResult.handled);
+        $("queueMerged").textContent = String(queueResult.merged);
+        $("queueStatus").textContent = "Модель завершено";
+        const info = clearCanvas("queueCanvas");
+        if (info) {
+          const { ctx, w, h } = info, y = h * .5, left = 24, span = w - 42;
+          for (let i = 0; i < total; i++) {
+            const x = left + (i * gap) / 1000 * span;
+            ctx.strokeStyle = i < queueResult.handled ? "#53e2ae" : "#ff829b";
+            ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke();
+          }
+          ctx.fillStyle = "#8290a6"; ctx.font = "11px monospace"; ctx.textAlign = "left";
+          ctx.fillText("зелений = оброблено · рожевий = злилось у моделі", 12, 17);
+        }
+      });
+
+      window.addEventListener("resize", drawStaticCanvases);
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
