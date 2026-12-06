@@ -1,4 +1,4 @@
-"""Reusable data structures from earlier Python lessons."""
+"""Готові структури даних з попередніх уроків."""
 
 
 class Node:

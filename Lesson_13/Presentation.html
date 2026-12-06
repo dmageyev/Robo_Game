@@ -3,806 +3,292 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d18">
-  <title>Шифр простої заміни · Python · Урок 13</title>
+  <title>Рекурсія та криптоаналіз · Python</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #080d18;
-      --card: #111a2b;
-      --panel: #0a1220;
-      --line: #29364b;
-      --text: #f1f5f9;
-      --muted: #c4cfdf;
-      --dim: #8290a6;
-      --cyan: #41d9f5;
-      --amber: #ffca65;
-      --green: #53e2ae;
-      --purple: #c4a0ff;
-      --rose: #ff829b;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; --cyan: #41d9f5; --amber: #ffca65; --muted: #c4cfdf; --line: #29364b; }
     * { box-sizing: border-box; }
-    body {
-      min-height: 100vh;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      color: var(--text);
-      background:
-        radial-gradient(ellipse at 8% 10%, #123040 0, transparent 36%),
-        radial-gradient(ellipse at 95% 95%, #251738 0, transparent 38%),
-        linear-gradient(#121a2a 1px, transparent 1px),
-        linear-gradient(90deg, #121a2a 1px, transparent 1px),
-        var(--bg);
-      background-size: auto, auto, 32px 32px, 32px 32px, auto;
-    }
-    button { font: inherit; }
-    button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: #f1f5f9; background: radial-gradient(ellipse at 8% 10%, #123040, transparent 36%), radial-gradient(ellipse at 95% 95%, #251738, transparent 38%), #080d18; }
     .shell { width: min(1120px, 100%); margin: 0 auto; padding: 0 20px; }
-    header, footer { border-color: #263044; border-style: solid; }
-    header { padding: 12px 0 9px; border-width: 0 0 1px; }
-    footer { padding: 10px 0; border-width: 1px 0 0; }
-    .topline, .footline, .slide-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 850; letter-spacing: .06em; }
-    .brand-mark { width: 11px; height: 11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
-    .hint, .counter { color: var(--dim); font-size: 12px; }
-    .counter { color: var(--cyan); border: 1px solid var(--line); background: #10182a; border-radius: 99px; padding: 5px 12px; white-space: nowrap; }
-    .progress { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 99px; background: #172238; }
-    .progress-fill { width: 5%; height: 100%; background: linear-gradient(90deg,var(--cyan),#6385ff,var(--purple)); transition: width .25s ease; }
-    main { flex: 1; display: flex; align-items: center; padding: 16px 0; }
-    .slide { display: none; width: 100%; flex-direction: column; gap: 13px; animation: appear .2s ease-out; }
+    header, footer { padding: 12px 0; border-color: var(--line); border-style: solid; }
+    header { border-width: 0 0 1px; } footer { border-width: 1px 0 0; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand { color: var(--cyan); font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+    .counter, .hint { color: #a7b5ca; font-size: 12px; }
+    .progress { height: 5px; margin-top: 10px; border-radius: 99px; background: #172238; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), #c4a0ff); }
+    main { flex: 1; display: flex; align-items: center; padding: 20px 0; }
+    .slide { display: none; width: 100%; flex-direction: column; gap: 14px; }
     .slide.active { display: flex; }
-    @keyframes appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .slide-head { align-items: flex-end; padding-bottom: 9px; border-bottom: 1px solid #263044; }
-    .eyebrow { color: var(--cyan); font-size: 11px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
-    h1 { margin: 5px 0 8px; max-width: 1000px; font-size: clamp(32px,5.3vw,62px); line-height: 1.05; }
-    h2 { margin: 4px 0 0; font-size: clamp(21px,3vw,34px); line-height: 1.14; }
-    h3 { margin: 0 0 8px; font-size: 15px; }
-    p, li { color: var(--muted); font-size: 15px; line-height: 1.5; }
-    p { margin: 0 0 8px; }
-    ul, ol { margin: 7px 0; padding-left: 22px; }
-    strong { color: #fff; }
-    .lead { max-width: 850px; font-size: clamp(16px,2vw,20px); }
-    .accent { color: var(--amber); }
-    .cyan { color: var(--cyan); }
-    .green { color: var(--green); }
-    .purple { color: var(--purple); }
-    .rose { color: var(--rose); }
-    .badge { display: inline-flex; align-items: center; padding: 6px 11px; border: 1px solid #426176; border-radius: 10px; background: #0d1a2a; color: #b7eff9; font-size: 12px; white-space: nowrap; }
+    .slide-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .eyebrow { color: var(--cyan); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { font-size: clamp(32px,5.3vw,60px); line-height: 1.08; margin: 8px 0; }
+    h2 { font-size: clamp(23px,3vw,34px); line-height: 1.15; margin: 4px 0; }
+    h3 { font-size: 16px; margin: 0 0 8px; }
+    p, li { color: var(--muted); font-size: 16px; line-height: 1.5; }
+    p { margin: 0 0 8px; } ul, ol { margin: 7px 0; padding-left: 22px; }
+    strong { color: #fff; } .accent { color: var(--amber); } .cyan { color: var(--cyan); }
+    .lead { max-width: 850px; font-size: clamp(17px,2vw,20px); }
     .grid-2, .grid-3 { display: grid; gap: 12px; }
-    .grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .grid-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .card { min-width: 0; padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg,rgba(18,27,45,.96),rgba(9,15,29,.95)); }
-    .glow-cyan { border-color: #286178; }
-    .glow-amber { border-color: #71592b; }
-    .glow-green { border-color: #28674f; }
-    .glow-purple { border-color: #594479; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #111a2bf0; }
     .callout { padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 0 10px 10px 0; background: #211b11; color: #ffdf9a; }
     .code-card { overflow: hidden; border: 1px solid #26364f; border-radius: 12px; background: #080d18; }
-    .code-title { padding: 7px 11px; border-bottom: 1px solid #263044; color: var(--dim); font-size: 11px; }
-    pre { max-width: 100%; margin: 0; padding: 11px; overflow: auto; color: #d6e5f7; font-size: 12px; line-height: 1.45; tab-size: 4; }
+    .code-title { padding: 7px 11px; border-bottom: 1px solid #263044; color: #9cacc3; font-size: 12px; }
+    pre { max-width: 100%; margin: 0; padding: 12px; overflow: auto; color: #d6e5f7; font-size: 13px; line-height: 1.5; tab-size: 4; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .panel { padding: 10px 12px; border: 1px solid #29364b; border-radius: 11px; background: var(--panel); color: var(--muted); line-height: 1.5; }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 7px; }
-    .hero { align-items: center; text-align: center; padding: 16px 0; }
-    .hero .lead { margin: 2px auto 8px; }
-    .hero-pill { padding: 7px 14px; border: 1px solid #246175; border-radius: 99px; background: #0d202b; color: var(--cyan); font-size: 12px; }
-    .teacher-notes { display: none; padding: 9px 11px; border: 1px dashed #7b632f; border-radius: 10px; background: #211b11; color: #ffdfa0; font-size: 12px; line-height: 1.5; }
+    .teacher-notes { display: none; padding: 10px 12px; border: 1px dashed #7b632f; border-radius: 10px; background: #211b11; color: #ffdfa0; font-size: 13px; }
     body.show-notes .slide.active .teacher-notes { display: block; }
-    .btn { padding: 8px 13px; border: 1px solid #384862; border-radius: 10px; background: #172239; color: var(--text); font-weight: 750; font-size: 12px; cursor: pointer; }
-    .btn:hover { background: #243552; }
-    .btn-primary { border-color: var(--cyan); background: var(--cyan); color: #07101a; }
-    .btn-primary:hover { background: #82eaff; }
-    .btn:disabled { opacity: .4; cursor: default; }
+    button { font: inherit; padding: 8px 13px; border: 1px solid #384862; border-radius: 10px; background: #172239; color: #f1f5f9; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button:hover { background: #243552; } button:disabled { opacity: .4; cursor: default; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    .primary { border-color: var(--cyan); background: var(--cyan); color: #07101a; }
+    .primary:hover { background: #82eaff; }
     .quiz-options { display: flex; flex-wrap: wrap; gap: 7px; }
-    .quiz-feedback { min-height: 22px; color: var(--dim); font-size: 13px; }
-    .quiz-feedback.correct { color: var(--green); }
-    .quiz-feedback.incorrect { color: var(--amber); }
-    .note { color: var(--dim); font-size: 12px; }
-    .footline { min-height: 36px; }
-    @media (max-width: 760px) {
-      .grid-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .hint { display: none; }
-      main { align-items: flex-start; }
-    }
-    @media (max-width: 560px) {
-      .shell { padding: 0 12px; }
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .brand { font-size: 11px; }
-      p, li { font-size: 14px; }
-      .card { padding: 13px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
-    }
+    .quiz-feedback { min-height: 24px; color: var(--cyan); }
+    @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .hint { display: none; } main { align-items: flex-start; } }
+    @media (max-width: 500px) { .shell { padding: 0 12px; } p, li { font-size: 14px; } pre { font-size: 12px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
-  <header>
-    <div class="shell">
-      <div class="topline">
-        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>PYTHON // КРИПТОГРАФІЯ</span></div>
-        <div class="topline">
-          <span class="hint"><code>← → · Home · End</code></span>
-          <button id="notesToggle" class="btn" type="button" aria-pressed="false">Нотатки викладача</button>
-          <span id="counter" class="counter">Слайд 1 з 32</span>
-        </div>
-      </div>
-      <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="32" aria-valuenow="1">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
-    </div>
-  </header>
+  <header><div class="shell">
+    <div class="row"><div class="brand">PYTHON // КРИПТОАНАЛІЗ</div><div class="row">
+      <span class="hint">← → · Home · End</span>
+      <button id="notesToggle" type="button" aria-pressed="false">Нотатки викладача</button>
+      <span id="counter" class="counter">Слайд 1 з 14</span>
+    </div></div>
+    <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="14" aria-valuenow="1"><div id="progressFill" class="progress-fill"></div></div>
+  </div></header>
 
   <main class="shell" id="slides">
-    <section class="slide active hero" aria-labelledby="s1">
-      <span class="hero-pill">Python · Урок 13 · Класи та аналіз тексту</span>
-      <h1 id="s1">Таємне повідомлення:<br><span class="accent">шифр простої заміни</span></h1>
-      <p class="lead">Як зашифрувати повідомлення власним класом — і як статистика літер допоможе розкрити таємницю?</p>
-      <div class="grid-3" style="width:100%;max-width:900px;text-align:left">
-        <div class="card glow-cyan"><h3 class="cyan">Зрозуміємо</h3><p>Ключ, шифротекст і правило простої заміни.</p></div>
-        <div class="card glow-amber"><h3 class="accent">Перевіримо</h3><p>Шифрування, розшифрування та частоти літер у Python.</p></div>
-        <div class="card glow-green"><h3 class="green">Створимо</h3><p>Класовий проєкт для частотного криптоаналізу.</p></div>
+    <section class="slide active" aria-labelledby="s1">
+      <span class="eyebrow">Python · урок 12 і проєкт</span>
+      <h1 id="s1">Рекурсія, дерева<br>і <span class="accent">таємне повідомлення</span></h1>
+      <p class="lead">Повторимо структури даних і створимо український шифратор та частотний криптоаналізатор.</p>
+      <div class="grid-3">
+        <div class="card"><h3 class="cyan">Пригадаємо</h3><p>Рекурсію, дерево пошуку, стек і чергу.</p></div>
+        <div class="card"><h3 class="accent">Запрограмуємо</h3><p>Шифрування та розшифрування українського тексту.</p></div>
+        <div class="card"><h3>Дослідимо</h3><p>Як частоти літер допомагають підібрати заміну.</p></div>
       </div>
-      <button class="btn btn-primary" type="button" data-goto="1">Почати урок →</button>
-      <aside class="teacher-notes"><strong>Хук, 1 хв:</strong> покажіть учням короткий шифротекст і запитайте, які підказки можна знайти, не знаючи ключа. Підкресліть: це історична навчальна головоломка, не сучасний захист даних.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s12a">
-      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12a">Рекурсія: розв’язуємо задачу частинами</h2></div><span class="badge">Функція викликає себе</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Два обов’язкові елементи</h3><ul><li><strong>Базовий випадок</strong> зупиняє рекурсію.</li><li><strong>Рекурсивний випадок</strong> зменшує задачу і викликає функцію знову.</li><li>Виклики чекають один на одного у стеку викликів.</li></ul><div class="callout">Без базового випадку Python зупинить програму з <code>RecursionError</code>.</div></div>
-        <div class="card"><h3 class="amber">Приклад із уроку 12</h3><div class="code-card"><div class="code-title">Встав у Python і запусти</div><pre><code>def sum_list(numbers):
-    if not numbers:       # базовий випадок
-        return 0
-    return numbers[0] + sum_list(numbers[1:])
-
-task_numbers = [3, 7, 6, 12, -3, 34, 55]
-print(sum_list(task_numbers))  # 114</code></pre></div></div>
-      </div>
-      <aside class="teacher-notes">Пройдіть перші два виклики на дошці: сума списку дорівнює першому елементу плюс сума решти; порожній список дає 0.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s12b">
-      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12b">Дерево пошуку: кожен крок звужує пошук</h2></div><span class="badge">Ліворуч менше · праворуч більше</span></div>
-      <div class="grid-2">
-        <div class="card glow-amber"><h3 class="accent">Словник дерева</h3><ul><li><strong>Корінь</strong> — перший вузол.</li><li><strong>Вузол</strong> зберігає значення та посилання на дітей.</li><li><strong>Лист</strong> — вузол без дітей.</li><li><strong>Піддерево</strong> — вузол разом із нащадками.</li></ul></div>
-        <div class="card glow-green"><h3 class="green">Властивість BST</h3><div class="panel"><code>усі значення зліва &lt; вузол &lt; усі значення справа</code></div><p style="margin-top:9px">Тому під час пошуку достатньо порівняти значення й перейти лише в одну гілку.</p><div class="panel"><code>          7<br>       /     \<br>      3       9<br>     / \     / \<br>    1   5   8  10</code></div></div>
-      </div>
-      <aside class="teacher-notes">Намалюйте дерево з прикладу Lesson 12 і запитайте, які вузли перевіримо, шукаючи 8: 7 → 9 → 8.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s12c">
-      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12c">Рекурсивна вставка у BST</h2></div><span class="badge">Базовий випадок: вільне місце</span></div>
-      <div class="grid-2">
-        <div class="card glow-purple"><h3 class="purple">Ідея методу</h3><p>Порівнюємо значення з поточним вузлом. Якщо потрібне місце зайняте — рекурсивно шукаємо його у відповідному піддереві.</p><p>У проєкті уроку це правило впорядкує пари <code>(частота, літера)</code>.</p></div>
-        <div class="card"><h3 class="cyan">Фрагмент із lesson 12</h3><div class="code-card"><div class="code-title">Рекурсивна вставка — спрощений приклад</div><pre><code>def _insert(self, node, value):
-    if value &lt; node.value:
-        if node.left is None:
-            node.left = Node(value)  # базовий випадок
-        else:
-            self._insert(node.left, value)
-    elif value &gt; node.value:
-        if node.right is None:
-            node.right = Node(value)
-        else:
-            self._insert(node.right, value)</code></pre></div></div>
-      </div>
-      <aside class="teacher-notes">У повному проєкті цей самий алгоритм працює з кортежами: спершу порівнюється частота, а за рівності — літера.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s12d">
-      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12d">Обхід дерева теж рекурсивний</h2></div><span class="badge">In-order traversal</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Ліворуч → вузол → праворуч</h3><p>In-order обхід BST повертає значення у відсортованому порядку. Якщо поміняти ліву та праву гілки місцями — отримаємо зворотний порядок.</p><div class="callout">У статистиці це дає рейтинг літер від рідкісної до найчастішої — без окремого сортування.</div></div>
-        <div class="card glow-amber"><h3 class="accent">Складність</h3><ul><li>пошук/вставка: у середньому <code>O(log n)</code> для збалансованого дерева;</li><li>у найгіршому випадку: <code>O(n)</code>, якщо дерево стало ланцюжком;</li><li>обхід усіх вузлів: <code>O(n)</code>.</li></ul></div>
-      </div>
-      <aside class="teacher-notes">Поясніть, що дерево не гарантує баланс. У цьому проєкті вузлів лише до 26, тож важливіше повторити рекурсію та порядок, ніж оптимізувати структуру.</aside>
+      <button class="primary" data-goto="1" type="button">Почати урок →</button>
+      <aside class="teacher-notes">Це навчальний історичний шифр, а не спосіб захищати справжні секрети.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s2">
-      <div class="slide-head"><div><span class="eyebrow">01 · Мета й повторення</span><h2 id="s2">Що вже вміємо — і що додамо?</h2></div><span class="badge">Класи · рядки · цикли</span></div>
+      <div class="slide-head"><span class="eyebrow">Повторення · урок 12</span><h2 id="s2">Рекурсія: задача викликає саму себе</h2></div>
       <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Згадаємо</h3><ul><li><code>class</code>, <code>__init__</code>, атрибути й методи;</li><li>рядки та методи <code>upper()</code>, <code>translate()</code>;</li><li>словники, цикли й перебір символів;</li><li>класи LinkedList, Stack, Queue та BST із попередніх уроків.</li></ul></div>
-        <div class="card glow-amber"><h3 class="accent">Після уроку ти зможеш</h3><ul><li>пояснити, як працює шифр простої заміни;</li><li>перевірити, що ключ містить усі літери рівно один раз;</li><li>порахувати частоти символів у тексті;</li><li>отримати першу здогадку про відкритий текст.</li></ul></div>
+        <div class="card"><h3 class="cyan">Два обов'язкові кроки</h3><ul><li><strong>Базовий випадок</strong> зупиняє виклики.</li><li><strong>Рекурсивний випадок</strong> розв'язує меншу підзадачу.</li><li>Незавершені виклики чекають у стеку викликів.</li></ul><p>Без зупинки виникне <code>RecursionError</code>. Для дуже великих задач цикл може бути практичнішим.</p></div>
+        <div class="code-card"><div class="code-title">Окремий приклад для перевірки, не частина main.py</div><pre><code>def sum_list(numbers):
+    if not numbers:               # базовий випадок
+        return 0
+    return numbers[0] + sum_list(numbers[1:])
+
+print(sum_list([3, 7, 6, 12, -3, 34, 55]))
+# 114</code></pre></div>
       </div>
-      <div class="callout"><strong>Питання:</strong> як клас може зберегти ключ так, щоб кілька методів могли ним користуватися?</div>
-      <aside class="teacher-notes">Попросіть згадати проєкт із класами з попереднього уроку. Очікувана відповідь: ключ зберігається в атрибуті об’єкта, а методи виконують дії з ним.</aside>
+      <aside class="teacher-notes">Пройдіть перші два виклики на дошці: сума — це перший елемент плюс сума решти; порожній список дає 0.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s3">
-      <div class="slide-head"><div><span class="eyebrow">02 · Слова уроку</span><h2 id="s3">Чотири поняття для розгадки</h2></div><span class="badge">Словник криптографа</span></div>
+      <div class="slide-head"><span class="eyebrow">Повторення · уроки 9–12</span><h2 id="s3">Структури, які вже є в заготовці</h2></div>
       <div class="grid-2">
-        <div class="card"><h3 class="cyan">Відкритий текст</h3><p>Звичайне повідомлення до шифрування.</p><div class="panel"><code>MEET ME AT NOON</code></div></div>
-        <div class="card"><h3 class="amber">Шифротекст</h3><p>Повідомлення після перетворення за ключем.</p><div class="panel"><code>... — результат шифрування</code></div></div>
-        <div class="card"><h3 class="green">Ключ</h3><p>Правило, яке визначає, якою літерою замінити кожну літеру.</p></div>
-        <div class="card"><h3 class="purple">Криптоаналіз</h3><p>Дослідження шифротексту, щоб знайти підказки або відновити повідомлення без початкового ключа.</p></div>
+        <div class="card"><h3 class="cyan">Бінарне дерево пошуку</h3><p>Корінь — перший вузол, лист — вузол без дітей. У BST менші значення ліворуч, більші праворуч. Рекурсивна вставка й обхід будують рейтинг частот.</p><p>Пошук у збалансованому дереві — приблизно <code>O(log n)</code>, у найгіршому випадку — <code>O(n)</code>.</p></div>
+        <div class="card"><h3 class="accent">Зв'язний список, черга і стек</h3><p><code>LinkedList</code> зберігає вузли. <code>Queue</code> обробляє символи FIFO — першим додали, першим отримали. <code>Stack</code> зберігає історію здогадок LIFO — останню зміну скасовуємо першою.</p></div>
       </div>
-      <aside class="teacher-notes">Зверніть увагу: шифрування перетворює повідомлення за правилом; криптоаналіз шукає слабкість або закономірність у цьому правилі.</aside>
+      <div class="callout">Класи вже написані у <code>starter/structures.py</code>. На уроці їх не потрібно переписувати.</div>
+      <aside class="teacher-notes">Покажіть приклад BST: для 7, 3, 9 обхід ліворуч-вузол-праворуч поверне 3, 7, 9.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s4">
-      <div class="slide-head"><div><span class="eyebrow">03 · Ідея шифру</span><h2 id="s4">Одна літера — одна заміна</h2></div><span class="badge mono">A → Q · B → W · C → E</span></div>
+      <div class="slide-head"><span class="eyebrow">Підготовка проєкту</span><h2 id="s4">Копіюємо готову папку та створюємо один файл</h2></div>
       <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Шифр простої заміни</h3><p>Кожну літеру відкритого тексту замінюємо іншою літерою за фіксованим ключем.</p><p>Упродовж усього повідомлення <code>A</code> завжди замінюється однаково, <code>B</code> — теж однаково, і так далі.</p><div class="callout">Пробіли та розділові знаки в нашій навчальній програмі залишаються без змін.</div></div>
-        <div class="card glow-amber"><h3 class="accent">Приклад для ключа QWERTY…</h3>        <div class="panel"><code>HELLO → ITSSG</code><br><span class="note">H → I · E → T · L → S · O → G</span></div><p style="margin-top:10px">Літера <code>L</code> повторюється, тому її заміна <code>S</code> також повторюється. Це важлива підказка для аналізу.</p><p class="note">У коді використовуємо англійський алфавіт A–Z, щоб зосередитися на принципі заміни.</p></div>
+        <div class="card"><h3 class="cyan">Що завантажити?</h3><p>Скопіюй папку <code>Lesson_13/starter</code> цілком до своєї папки проєкту, не змінюючи назву. Поруч створи порожній файл <code>main.py</code>.</p><div class="code-card"><div class="code-title">Твій проєкт</div><pre><code>проєкт/
+├── main.py              ← вводимо на слайдах
+└── starter/             ← копіюємо готовим
+    ├── structures.py
+    ├── message.txt
+    ├── ciphertext.txt
+    └── stats_text.txt</code></pre></div></div>
+        <div class="card"><h3 class="accent">Дані вже готові</h3><ul><li><code>message.txt</code> — відкритий український текст для шифрування;</li><li><code>ciphertext.txt</code> — окрема таємна записка для аналізу;</li><li><code>stats_text.txt</code> — понад 5 тисяч символів української прози для статистики.</li></ul><p>Наступні кодові блоки вводимо послідовно в один <code>main.py</code>. Усього — 80 рядків разом із порожніми.</p></div>
       </div>
-      <aside class="teacher-notes">Уточніть, що слово «проста» описує правило заміни, а не легкість зламу. Повторення літер і довжина слів зберігаються.</aside>
+      <aside class="teacher-notes">Відкрийте папку проєкту в PyCharm або терміналі. Готовий файл Lesson_13/main.py — зразок для викладача; учні створюють власний поруч зі скопійованою папкою starter.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s5">
-      <div class="slide-head"><div><span class="eyebrow">04 · Ключ</span><h2 id="s5">Ключ — це перестановка алфавіту</h2></div><span class="badge mono">26 літер → 26 замін</span></div>
+      <div class="slide-head"><span class="eyebrow">Теорія · шифрування</span><h2 id="s5">Шифр простої заміни українською</h2></div>
       <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Правильний ключ</h3><div class="code-card"><div class="code-title">індекс звичайної літери відповідає індексу заміни</div><pre><code>Звичайна: ABCDEFGHIJKLMNOPQRSTUVWXYZ
-Ключ:     QWERTYUIOPASDFGHJKLZXCVBNM</code></pre></div><p style="margin-top:9px">Кожна літера з’являється в ключі рівно один раз. Тому зашифрувати й розшифрувати можна без втрати інформації.</p></div>
-        <div class="card glow-rose"><h3 class="rose">Помилкові ключі</h3><div class="panel"><code>AAAA...A</code> — є дублікати, частина букв не має заміни.<br><br><code>QWERTY</code> — надто короткий, не для всього алфавіту.</div><p style="margin-top:9px">Наш клас перевіряє ключ перед роботою й повідомляє про помилку.</p></div>
+        <div class="card"><h3 class="cyan">Ключ — перестановка 33 літер</h3><p>Кожній українській літері відповідає рівно одна інша літера. Однакова літера завжди замінюється однаково. Зворотна таблиця дозволяє розшифрувати текст.</p><p>У прикладі ключ — алфавіт навпаки: <code>А → Я</code>, <code>Б → Ю</code>. Можна використати будь-яку перестановку без повторів.</p></div>
+        <div class="card"><h3 class="accent">Що залишиться незмінним?</h3><p>Пробіли, апострофи, числа, розділові знаки та символи поза українським алфавітом зберігаються. Регістр літер також зберігається: велика перетворюється на велику, мала — на малу.</p><div class="callout">Алфавіт містить і <strong>Ґ, Є, І, Ї</strong>. Використовуй звичайний український текст у UTF-8.</div></div>
       </div>
-      <aside class="teacher-notes">Запитайте: чому не можна дві різні відкриті літери замінити однією й тією ж? Тоді під час розшифрування не буде зрозуміло, з якої саме літери починали.</aside>
+      <aside class="teacher-notes">Розрізняйте відкритий текст, шифротекст і ключ. Цей приклад не підходить для сучасного захисту даних.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s6">
-      <div class="slide-head"><div><span class="eyebrow">05 · ООП у проєкті</span><h2 id="s6">Клас зберігає ключ і вміє працювати з текстом</h2></div><span class="badge">Інкапсуляція поведінки</span></div>
-      <div class="grid-2">
-        <div class="card"><h3 class="cyan">Методи об’єкта</h3><ul><li><code>__init__(key)</code> перевіряє та зберігає ключ;</li><li><code>encrypt(text)</code> виконує заміну вперед;</li><li><code>decrypt(text)</code> виконує зворотну заміну.</li></ul><p>Об’єкт має власний ключ: можна створити кілька шифраторів із різними правилами.</p></div>
-        <div class="card glow-purple"><h3 class="purple">Перевірка ключа</h3><div class="code-card"><div class="code-title">фрагмент класу SubstitutionCipher</div><pre><code>class SubstitutionCipher:
-    def __init__(self, key):
-        key = key.upper()
-        if len(key) != 26 or set(key) != set(ALPHABET):
-            raise ValueError("Invalid key")
-        self.key = key</code></pre></div><p style="margin-top:8px">Порівняння множин перевіряє, що всі 26 різних літер присутні.</p></div>
+      <div class="slide-head"><span class="eyebrow">Теорія · криптоаналіз</span><h2 id="s6">Підбір за частотами, а не перебір 33! ключів</h2></div>
+      <div class="grid-3">
+        <div class="card"><h3 class="cyan">1. Порахуємо</h3><p>Окремо рахуємо українські літери у довідковому тексті та шифротексті. Апострофи й пробіли не рахуємо.</p></div>
+        <div class="card"><h3 class="accent">2. Зіставимо</h3><p>Дерево впорядкує пари <code>(кількість, літера)</code>; зіставимо найчастіші літери, потім наступні.</p></div>
+        <div class="card"><h3>3. Перевіримо</h3><p>Отримаємо текст-кандидат і спробуємо поміняти дві здогадки місцями. Стек дозволить скасувати обмін.</p></div>
       </div>
-      <aside class="teacher-notes">У повному проєкті ValueError містить зрозуміліше повідомлення. Поясніть, що помилку валідації не треба маскувати під успішне шифрування.</aside>
+      <div class="callout">Частоти залежать від теми та обсягу тексту: це лише перша гіпотеза, не гарантія точного розшифрування. За однакової частоти порядок визначає літера.</div>
+      <aside class="teacher-notes">На коротких повідомленнях статистика особливо ненадійна. Повтори слів і контекст дають додаткові підказки.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s7">
-      <div class="slide-head"><div><span class="eyebrow">06 · Перетворення рядків</span><h2 id="s7">Мапа заміни в Python</h2></div><span class="badge mono">str.maketrans → translate</span></div>
+      <div class="slide-head"><span class="eyebrow">Код · крок 1/5</span><h2 id="s7">Імпортуємо готові структури і створюємо ключ</h2></div>
       <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Шифрування та зворотний крок</h3><div class="code-card"><div class="code-title">фрагмент SubstitutionCipher</div><pre><code>self.encrypt_table = str.maketrans(
-    ALPHABET + ALPHABET.lower(),
-    key + key.lower()
-)
-self.decrypt_table = str.maketrans(
-    key + key.lower(),
-    ALPHABET + ALPHABET.lower()
-)
-
-def encrypt(self, text):
-    return text.translate(self.encrypt_table)
-
-def decrypt(self, text):
-    return text.translate(self.decrypt_table)</code></pre></div></div>
-        <div class="card"><h3 class="amber">Що збережеться?</h3><ul><li>великі й малі літери обробляються окремо;</li><li>пробіли, цифри та пунктуація не змінюються;</li><li>розшифрування використовує зворотну мапу.</li></ul><div class="panel"><code>cipher.decrypt(cipher.encrypt(text)) == text</code><br><span class="note">Це перевірка, яку можна виконати в Python.</span></div></div>
+        <div class="card"><h3 class="cyan">Введи на початку main.py</h3><p>Скопійована папка <code>starter</code> розташована поруч із <code>main.py</code>. <code>Path(__file__)</code> знаходить дані незалежно від поточної папки термінала.</p><p><code>KEY = ALPHABET[::-1]</code> створює навчальний ключ у зворотному порядку.</p></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 1–5</div><pre><code data-student-code>from pathlib import Path
+from starter.structures import BinarySearchTree, Queue, Stack
+ALPHABET = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ"
+KEY = ALPHABET[::-1]
+DATA = Path(__file__).resolve().parent / "starter"</code></pre></div>
       </div>
-      <aside class="teacher-notes">Якщо клас ще не знайомий із str.maketrans, поясніть це як таблицю «символ → символ». Зв’язок з попередніми темами — об’єкт зберігає таблицю як атрибут.</aside>
+      <aside class="teacher-notes">Зверніть увагу на всі 33 літери та відсутність апострофа в алфавіті: апостроф зберігається без змін.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s8">
-      <div class="slide-head"><div><span class="eyebrow">07 · Перевіримо код</span><h2 id="s8">Тест має перевірити обидва напрями</h2></div><span class="badge">Не віримо на слово — перевіряємо</span></div>
+      <div class="slide-head"><span class="eyebrow">Код · крок 2/5</span><h2 id="s8">Клас SubstitutionCipher</h2></div>
       <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Приклад запуску</h3><div class="code-card"><div class="code-title">Python REPL або окремий тест</div><pre><code>key = "QWERTYUIOPASDFGHJKLZXCVBNM"
-cipher = SubstitutionCipher(key)
-
-secret = cipher.encrypt("Hello, Python!")
-print(secret)                    # Itssg, Hnzigf!
-print(cipher.decrypt(secret))    # Hello, Python!</code></pre></div></div>
-        <div class="card glow-amber"><h3 class="accent">Ще дві перевірки</h3><div class="panel"><code>assert cipher.decrypt(secret) == "Hello, Python!"</code></div><p style="margin-top:9px">А що станеться, якщо передати ключ із повтором? Очікуємо <code>ValueError</code>, а не дивний шифротекст.</p><div class="panel"><code>SubstitutionCipher("A" * 26)</code></div></div>
+        <div class="card"><h3 class="cyan">Додай після констант</h3><p>Конструктор перевіряє ключ. Черга з готового класу зберігає порядок символів, а таблиця замін перетворює кожен із них.</p><div class="callout">Зберігай відступи. <code>encrypt</code> і <code>decrypt</code> — методи одного класу.</div></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 7–25</div><pre><code data-student-code>class SubstitutionCipher:
+    def __init__(self, key):
+        key = key.upper()
+        if len(key) != len(ALPHABET) or set(key) != set(ALPHABET):
+            raise ValueError("Ключ має містити всі 33 українські літери.")
+        self.key = key
+    def transform(self, text, source, target):
+        table = str.maketrans(source + source.lower(), target + target.lower())
+        queue = Queue()
+        for letter in text:
+            queue.enqueue(letter)
+        result = []
+        while not queue.is_empty():
+            result.append(queue.dequeue().translate(table))
+        return "".join(result)
+    def encrypt(self, text):
+        return self.transform(text, ALPHABET, self.key)
+    def decrypt(self, text):
+        return self.transform(text, self.key, ALPHABET)</code></pre></div>
       </div>
-      <aside class="teacher-notes">Запропонуйте учням самостійно вгадати результат для пунктуації та різного регістру. Переконайтеся, що приклад зі слайда дає саме Itssg, Hnzigf!.</aside>
+      <aside class="teacher-notes">Демонструємо Queue і зв'язний список як навчальне повторення; для реального шифра можна застосувати translate без черги.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s9">
-      <div class="slide-head"><div><span class="eyebrow">08 · Як шукати слабкість</span><h2 id="s9">Перебрати всі ключі — не план</h2></div><span class="badge rose">26! ≈ 4 × 10²⁶ ключів</span></div>
+      <div class="slide-head"><span class="eyebrow">Код · крок 3/5</span><h2 id="s9">Підрахунок і дерево пошуку</h2></div>
       <div class="grid-2">
-        <div class="card glow-rose"><h3 class="rose">Чому brute force не підходить</h3><p>Ключ може бути будь-якою перестановкою 26 літер. Кількість варіантів — <strong>26!</strong>, тобто приблизно 4 із 26 нулями.</p><p>Навіть швидкий комп’ютер не перебере їх усі за розумний час.</p></div>
-        <div class="card glow-cyan"><h3 class="cyan">Використай властивість мови</h3><p>У звичайній англійській одні літери трапляються частіше за інші. У шифрі заміни це співвідношення лишається, тільки назви літер змінюються.</p><div class="callout">Ідея криптоаналізу: виміряти частоти в шифротексті та порівняти з частотами звичайного тексту.</div></div>
-      </div>
-      <aside class="teacher-notes">Поясніть, що підбір тут не означає перебрати всі перестановки. Ми робимо статистичні здогадки й покращуємо їх, спираючись на дані.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s10">
-      <div class="slide-head"><div><span class="eyebrow">09 · Статистика літер</span><h2 id="s10">Лічимо, а не вгадуємо навмання</h2></div><span class="badge mono">dict → BST → рейтинг</span></div>
-      <div class="grid-2">
-        <div class="card glow-amber"><h3 class="accent">Частота символу</h3><p>Абсолютна частота — скільки разів літера з’явилась. Відносна частота — її частка від усіх літер у тексті.</p><div class="panel"><code>відсоток = кількість літери / кількість усіх літер × 100</code></div><p style="margin-top:9px">Пробіли й пунктуацію не включаємо в знаменник.</p></div>
-        <div class="card"><h3 class="cyan">Код аналізатора</h3><div class="code-card"><div class="code-title">фрагмент TextAnalyzer</div><pre><code>counts = Counter(
-    letter for letter in text.upper()
-    if letter in ALPHABET
-)
-total = sum(counts.values())
-for letter, count in counts.most_common():
-    percent = count / total * 100
-    print(letter, count, percent)</code></pre></div></div>
-      </div>
-      <aside class="teacher-notes">Порівняйте абсолютну й відносну частоти на короткому тексті. Якщо текст удвічі довший, абсолютні числа можуть зрости, а відсотки залишитися схожими.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s11">
-      <div class="slide-head"><div><span class="eyebrow">10 · Навчальна вибірка</span><h2 id="s11">Текст для збору статистики</h2></div><span class="badge">Lesson_13/stats_text.txt</span></div>
-      <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Довідковий текст</h3><p>У проєкті є файл <code>stats_text.txt</code> — звичайний англійський текст про навчання. Аналізатор рахує в ньому літери й будує рейтинг частот.</p><div class="panel"><code>python main.py stats</code></div><p style="margin-top:9px">Цей рейтинг — приблизний зразок частот мови, а не правило для кожного речення.</p></div>
-        <div class="card glow-purple"><h3 class="purple">Чому потрібен довший текст?</h3><ul><li>у короткому реченні мало даних;</li><li>одне незвичне слово сильно змінює рейтинг;</li><li>тема, автор і стиль впливають на вибір слів;</li><li>більша вибірка зазвичай дає стабільнішу оцінку.</li></ul></div>
-      </div>
-      <aside class="teacher-notes">Відкрийте stats_text.txt і попросіть передбачити, які літери будуть частими. Запустіть команду, щоб перевірити гіпотези.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s12">
-      <div class="slide-head"><div><span class="eyebrow">11 · Частотний аналіз</span><h2 id="s12">Як статистика перетворюється на здогадку</h2></div><span class="badge mono">cipher → rank → guess</span></div>
-      <div class="grid-3">
-        <div class="card glow-cyan"><h3 class="cyan">1. Порахуй</h3><p>Визнач частоту кожної літери в шифротексті.</p></div>
-        <div class="card glow-amber"><h3 class="accent">2. Порівняй</h3><p>Впорядкуй літери в шифротексті й довідковому тексті від найчастішої до рідшої.</p></div>
-        <div class="card glow-green"><h3 class="green">3. Підстав</h3><p>Спробуй відповідність за однаковими позиціями й отримай текст-кандидат.</p></div>
-      </div>
-      <div class="callout"><strong>Наприклад:</strong> найчастіша зашифрована літера може відповідати найчастішій у зразку мови. Це лише гіпотеза — її треба перевіряти.</div>
-      <aside class="teacher-notes">Підкресліть різницю між «літера, яка часто зустрічається» і «точно ця літера». Відповідність може не збігтися через короткий текст або іншу тему.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s13">
-      <div class="slide-head"><div><span class="eyebrow">12 · Клас криптоаналізу</span><h2 id="s13">Перший підбір — частотна здогадка</h2></div><span class="badge">FrequencyCracker</span></div>
-      <div class="grid-2">
-        <div class="card glow-purple"><h3 class="purple">Рейтинг → мапа</h3><div class="code-card"><div class="code-title">скорочений фрагмент із main.py</div><pre><code>cipher_order = letters_by_frequency(ciphertext)
-plain_order = letters_by_frequency(reference)
-guess = dict(zip(cipher_order, plain_order))
-
-for letter in ALPHABET:
-    if letter not in guess:
-        guess[letter] = next(unused_plain)
-
-candidate = SubstitutionCipher(key).decrypt(ciphertext)</code></pre></div></div>
-        <div class="card"><h3 class="cyan">Навіщо завершувати ключ?</h3><p>Частина літер може не трапитися у короткому шифротексті або довідковій вибірці. Їм призначаються літери, що залишились, аби побудувати повний ключ-перестановку.</p><div class="panel">У готовому проєкті цей код знаходиться в методі <code>FrequencyCracker.crack()</code> і повертає здогаданий ключ та текст-кандидат.</div></div>
-      </div>
-      <aside class="teacher-notes">Не заглиблюйтесь у реалізацію zip та ітератора, якщо вони ще не пройдені. Важливо зрозуміти ідею рейтингу й використати клас як окремий інструмент.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s14">
-      <div class="slide-head"><div><span class="eyebrow">13 · Межі методу</span><h2 id="s14">Частотний підбір — не магічний перекладач</h2></div><span class="badge rose">Може помилятися</span></div>
-      <div class="grid-2">
-        <div class="card glow-rose"><h3 class="rose">Чому здогадка може бути неточною</h3><ul><li>шифротекст надто короткий;</li><li>частоти саме цього тексту відрізняються від середніх;</li><li>однакові частоти можуть створити неоднозначність;</li><li>просте порівняння не враховує слова та пари літер.</li></ul></div>
-        <div class="card glow-green"><h3 class="green">Як покращити вручну</h3><ul><li>пошукати короткі слова на кшталт <code>I</code>, <code>a</code>, <code>the</code>;</li><li>порівняти повтори й шаблони слів;</li><li>перевірити популярні пари літер;</li><li>замінити здогад у ключі й подивитися, чи стало читабельніше.</li></ul></div>
-      </div>
-      <div class="callout"><strong>Висновок:</strong> криптоаналіз формує та перевіряє гіпотези. Кожне виправлення ключа має бути логічно обґрунтованим.</div>
-      <aside class="teacher-notes">Запропонуйте учням назвати одну додаткову підказку, крім частот. Відповіді: відомі слова, повторювані шаблони, часті сполучення, контекст.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s15">
-      <div class="slide-head"><div><span class="eyebrow">14 · Структура проєкту</span><h2 id="s15">Усе потрібне вже в теці уроку</h2></div><span class="badge">Lesson_13/</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Файли проєкту</h3><div class="code-card"><div class="code-title">структура</div><pre><code>Lesson_13/
-├── structures.py  # класи з попередніх уроків
-├── cipher.py      # шифр, статистика, підбір
-├── main.py        # запуск програми
-├── message.txt
-├── stats_text.txt
-└── ciphertext.txt</code></pre></div><p style="margin-top:9px">Створюй файли в цій теці. Кожен наступний крок спирається на попередній.</p></div>
-        <div class="card"><h3 class="amber">Три режими запуску</h3><div class="panel"><code>python main.py stats</code><br>Порахувати частоти у вибірці.<br><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br>Зашифрувати message.txt.<br><br><code>python main.py crack</code><br>Підібрати й надрукувати кандидата.</div></div>
-      </div>
-      <aside class="teacher-notes">Три режими залишаються такими самими, але класи винесені в окремі модулі. Якщо учні запускають команду з батьківської теки, використайте python Lesson_13/main.py stats.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step1">
-      <div class="slide-head"><div><span class="eyebrow">Крок 1 · structures.py</span><h2 id="step1">Повторно використовуємо Node і LinkedList</h2></div><span class="badge">Уроки 10–11</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Створи structures.py</h3><p>Зв’язний список зберігає елементи, а <code>pop_front()</code> дає черзі швидке вилучення з початку.</p><div class="panel">Скопіюй блок у файл. Далі доповнюватимемо цей самий модуль.</div></div>
-        <div class="code-card"><div class="code-title">structures.py · частина 1/3</div><pre><code>class Node:
-    def __init__(self, value):
-        self.value = value
-        self.next = None
-
-
-class LinkedList:
-    def __init__(self):
-        self.head = None
-        self.tail = None
-        self.size = 0
-
-    def append(self, value):
-        node = Node(value)
-        if self.tail is None:
-            self.head = self.tail = node
-        else:
-            self.tail.next = node
-            self.tail = node
-        self.size += 1
-
-    def pop_front(self):
-        if self.head is None:
-            raise IndexError("pop from empty linked list")
-        value = self.head.value
-        self.head = self.head.next
-        self.size -= 1
-        if self.head is None:
-            self.tail = None
-        return value
-
-    def __iter__(self):
-        current = self.head
-        while current is not None:
-            yield current.value
-            current = current.next
-
-    def __len__(self):
-        return self.size</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Це коротке ядро LinkedList з уроку 10: Node, head, tail, розмір та ітератор. Тут потрібні append і pop_front для черги.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step2">
-      <div class="slide-head"><div><span class="eyebrow">Крок 2 · structures.py</span><h2 id="step2">Стек і черга на базі зв’язного списку</h2></div><span class="badge">Урок 9 · LIFO і FIFO</span></div>
-      <div class="grid-2">
-        <div class="card glow-amber"><h3 class="accent">Додай після LinkedList</h3><ul><li>Черга приймає символи в порядку надходження.</li><li>Стек пам’ятає попередні здогадки; останню можна скасувати першою.</li><li>Обидві структури використовують Node/LinkedList замість дублювання логіки.</li></ul></div>
-        <div class="code-card"><div class="code-title">structures.py · частина 2/3</div><pre><code>class Stack:
-    def __init__(self):
-        self._items = LinkedList()
-
-    def push(self, value):
-        node = Node(value)
-        node.next = self._items.head
-        self._items.head = node
-        if self._items.tail is None:
-            self._items.tail = node
-        self._items.size += 1
-
-    def pop(self):
-        return self._items.pop_front()
-
-    def is_empty(self):
-        return len(self._items) == 0
-
-
-class Queue:
-    def __init__(self):
-        self._items = LinkedList()
-
-    def enqueue(self, value):
-        self._items.append(value)
-
-    def dequeue(self):
-        return self._items.pop_front()
-
-    def is_empty(self):
-        return len(self._items) == 0</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Перевірте на прикладі: Queue повертає перший доданий символ, Stack — останню збережену здогадку.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step3">
-      <div class="slide-head"><div><span class="eyebrow">Крок 3 · structures.py</span><h2 id="step3">Додаємо рекурсивне бінарне дерево пошуку</h2></div><span class="badge">Урок 12 · BST</span></div>
-      <div class="grid-2">
-        <div class="card glow-purple"><h3 class="purple">In-order повертає відсортовані дані</h3><p>Вузол зберігає пару <code>(частота, літера)</code>. Порівняння кортежів спершу порівнює частоту, а за рівності — літеру.</p><p>Метод <code>_inorder</code> рекурсивно обходить дерево; прапорець <code>reverse</code> міняє напрям сортування.</p></div>
-        <div class="code-card"><div class="code-title">structures.py · частина 3/3</div><pre><code>class TreeNode:
-    def __init__(self, value):
-        self.value = value
-        self.left = None
-        self.right = None
-
-
-class BinarySearchTree:
-    def __init__(self):
-        self.root = None
-
-    def insert(self, value):
-        if self.root is None:
-            self.root = TreeNode(value)
-        else:
-            self._insert(self.root, value)
-
-    def _insert(self, node, value):
-        if value &lt; node.value:
-            if node.left is None:
-                node.left = TreeNode(value)
-            else:
-                self._insert(node.left, value)
-        elif value &gt; node.value:
-            if node.right is None:
-                node.right = TreeNode(value)
-            else:
-                self._insert(node.right, value)
-
-    def inorder(self, reverse=False):
-        values = []
-        self._inorder(self.root, values, reverse)
-        return values
-
-    def _inorder(self, node, values, reverse):
-        if node is None:
-            return
-        first, second = (
-            (node.right, node.left) if reverse
-            else (node.left, node.right)
-        )
-        self._inorder(first, values, reverse)
-        values.append(node.value)
-        self._inorder(second, values, reverse)</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Тепер structures.py готовий. Запропонуйте додати числа 7, 3, 9 і надрукувати tree.inorder(); очікувано [3, 7, 9].</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step4">
-      <div class="slide-head"><div><span class="eyebrow">Крок 4 · cipher.py</span><h2 id="step4">Пишемо клас шифрування та розшифрування</h2></div><span class="badge">Ключ → таблиця замін</span></div>
-      <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Початок файла</h3><p>Створи <code>cipher.py</code>. Додай імпорт черги та константу алфавіту, потім клас.</p><div class="panel"><code>python -c "from cipher import SubstitutionCipher"</code><br>Перевірка імпорту після збереження.</div></div>
-        <div class="code-card"><div class="code-title">cipher.py · клас SubstitutionCipher</div><pre><code>from structures import BinarySearchTree, Queue, Stack
-
-ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-
-class SubstitutionCipher:
-    def __init__(self, key):
-        key = key.upper()
-        if len(key) != 26 or set(key) != set(ALPHABET):
-            raise ValueError("The key must contain every English letter exactly once.")
-        self.key = key
-        self._encrypt_table = str.maketrans(
-            ALPHABET + ALPHABET.lower(), key + key.lower()
-        )
-        self._decrypt_table = str.maketrans(
-            key + key.lower(), ALPHABET + ALPHABET.lower()
-        )
-
-    def encrypt(self, text):
-        return self._transform(text, self._encrypt_table)
-
-    def decrypt(self, text):
-        return self._transform(text, self._decrypt_table)
-
-    @staticmethod
-    def _transform(text, table):
-        characters = Queue()
-        for character in text:
-            characters.enqueue(character)
-        result = []
-        while not characters.is_empty():
-            result.append(characters.dequeue().translate(table))
-        return "".join(result)</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Блок відповідає класу в cipher.py; приватні таблиці тут названі без підкреслення для зрозумілого навчального прикладу. Перевірте повідомлення про невалідний ключ.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step5">
-      <div class="slide-head"><div><span class="eyebrow">Крок 5 · cipher.py</span><h2 id="step5">Рахуємо частоти й упорядковуємо їх деревом</h2></div><span class="badge">Counter-подібний клас без магії</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Додай клас TextAnalyzer</h3><p>Звичайний словник збирає лічильники. Потім BST упорядковує пари. Порожній або непотрібний текст дає порожній список.</p><div class="panel">Результат: список кортежів <code>(літера, кількість, відсоток)</code>, від найчастішої літери.</div></div>
-        <div class="code-card"><div class="code-title">cipher.py · клас TextAnalyzer</div><pre><code>class TextAnalyzer:
-    @staticmethod
-    def frequencies(text):
+        <div class="card"><h3 class="accent">Додай новий клас</h3><p>Словник <code>counts</code> рахує літери, а BST з <code>structures.py</code> упорядковує пари. <code>inorder(reverse=True)</code> повертає частіші літери першими.</p><p>Якщо в тексті немає українських літер, програма повідомить про помилку.</p></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 27–39</div><pre><code data-student-code>class TextAnalyzer:
+    def frequencies(self, text):
         counts = {}
-        for letter in text.upper():
-            if letter in ALPHABET:
+        for char in text:
+            letter = char.upper()
+            if len(letter) == 1 and letter in ALPHABET:
                 counts[letter] = counts.get(letter, 0) + 1
-        total = sum(counts.values())
-        if total == 0:
-            return []
-
+        if not counts:
+            raise ValueError("У тексті немає українських літер.")
         tree = BinarySearchTree()
         for letter, count in counts.items():
             tree.insert((count, letter))
-        return [
-            (letter, count, count / total * 100)
-            for count, letter in tree.inorder(reverse=True)
-        ]
-
-    @staticmethod
-    def print_frequencies(text, title):
-        print(title)
-        rows = TextAnalyzer.frequencies(text)
-        if not rows:
-            print("No English letters found.")
-            return
-        for letter, count, percent in rows:
-            print(f"{letter}: {count:4} ({percent:5.1f}%)")</code></pre></div>
+        return tree.inorder(reverse=True)</code></pre></div>
       </div>
-      <aside class="teacher-notes">Цей код відповідає TextAnalyzer у cipher.py. На короткій перевірці: TextAnalyzer.frequencies("AAB!") має найпершим A з частотою 2.</aside>
+      <aside class="teacher-notes">BST рекурсивно вставляє пари (кількість, літера). Відсотки можна отримати, поділивши кількість літери на загальну кількість українських літер.</aside>
     </section>
 
-    <section class="slide" aria-labelledby="step6">
-      <div class="slide-head"><div><span class="eyebrow">Крок 6 · cipher.py</span><h2 id="step6">Будуємо здогадку та скасовуємо її стеком</h2></div><span class="badge">FrequencyCracker + Stack</span></div>
+    <section class="slide" aria-labelledby="s10">
+      <div class="slide-head"><span class="eyebrow">Код · крок 4/5</span><h2 id="s10">Створюємо частотну здогадку</h2></div>
       <div class="grid-2">
-        <div class="card glow-purple"><h3 class="purple">Як працює клас</h3><ul><li>зіставляє рейтинги частот двох текстів;</li><li>дозволяє вручну змінити пару літер;</li><li>перед зміною кладе копію мапи в Stack;</li><li><code>undo_mapping()</code> відновлює попередню здогадку.</li></ul><p>Додай клас у кінець <code>cipher.py</code>.</p></div>
-        <div class="code-card"><div class="code-title">cipher.py · FrequencyCracker (частина 1)</div><pre><code>class FrequencyCracker:
+        <div class="card"><h3 class="cyan">Перший блок FrequencyCracker</h3><p>Створюємо рейтинги шифротексту та звичайного тексту. Відсутні літери додаємо в кінці, щоб отримати повну перестановку із 33 літер.</p><p><code>mapping</code> має напрям <strong>шифролітера → відкрита літера</strong>. <code>candidate</code> формує зворотний ключ для класу шифрування.</p></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 41–56</div><pre><code data-student-code>class FrequencyCracker:
     def __init__(self):
-        self.mapping = {}
         self.history = Stack()
-
-    def suggest(self, ciphertext, reference_text):
-        cipher_order = [
-            row[0] for row in TextAnalyzer.frequencies(ciphertext)
-        ]
-        plain_order = [
-            row[0] for row in TextAnalyzer.frequencies(reference_text)
-        ]
+        self.mapping = {}
+    def suggest(self, ciphertext, reference):
+        analyzer = TextAnalyzer()
+        cipher_order = [letter for _, letter in analyzer.frequencies(ciphertext)]
+        plain_order = [letter for _, letter in analyzer.frequencies(reference)]
+        cipher_order += [letter for letter in ALPHABET if letter not in cipher_order]
+        plain_order += [letter for letter in ALPHABET if letter not in plain_order]
         self.mapping = dict(zip(cipher_order, plain_order))
-        return self.candidate(ciphertext)
 
-    def set_mapping(self, cipher_letter, plain_letter):
-        cipher_letter = cipher_letter.upper()
-        plain_letter = plain_letter.upper()
-        if cipher_letter not in ALPHABET or plain_letter not in ALPHABET:
-            raise ValueError("Guesses must be English letters A-Z.")
+    def candidate(self, text):
+        key = "".join(next(c for c in ALPHABET if self.mapping[c] == p)
+                      for p in ALPHABET)
+        return SubstitutionCipher(key).decrypt(text)</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Переконайтеся, що діти розуміють, який текст використовується як незалежний зразок мови, а який — як шифротекст.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s11">
+      <div class="slide-head"><span class="eyebrow">Код · крок 4/5 · продовження</span><h2 id="s11">Змінюємо здогадки і скасовуємо стеком</h2></div>
+      <div class="grid-2">
+        <div class="card"><h3 class="accent">Продовж клас FrequencyCracker</h3><p><code>swap("А", "Б")</code> міняє відкриті літери, призначені двом <strong>шифролітерам</strong>. Перед зміною копія словника потрапляє у стек.</p><p><code>undo()</code> повертає попередній стан. Обмін зберігає ключ без повторів.</p><div class="callout">Не забудь відступ у 4 пробіли: обидва методи належать до <code>FrequencyCracker</code>.</div></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 58–68 · усередині класу</div><pre><code data-student-code>    def swap(self, first, second):
+        if len(first) != 1 or len(second) != 1 or first not in ALPHABET or second not in ALPHABET:
+            raise ValueError("Введіть дві українські літери.")
         self.history.push(self.mapping.copy())
-        self.mapping = {
-            letter: value for letter, value in self.mapping.items()
-            if value != plain_letter or letter == cipher_letter
-        }
-        self.mapping[cipher_letter] = plain_letter
+        self.mapping[first], self.mapping[second] = self.mapping[second], self.mapping[first]
 
-    def undo_mapping(self):
+    def undo(self):
         if self.history.is_empty():
             return False
         self.mapping = self.history.pop()
         return True</code></pre></div>
       </div>
-      <aside class="teacher-notes">Копія словника потрібна, щоб подальші ручні зміни не зіпсували стан, збережений у стеку.</aside>
+      <aside class="teacher-notes">Для ручного аналізу після suggest учень може додати cracker.swap("А", "Б") і повторно надрукувати cracker.candidate(ciphertext); cracker.undo() скасує цей обмін.</aside>
     </section>
 
-    <section class="slide" aria-labelledby="step7">
-      <div class="slide-head"><div><span class="eyebrow">Крок 6 · продовження cipher.py</span><h2 id="step7">Збираємо повний ключ і читаємо кандидат</h2></div><span class="badge">Допиши метод candidate</span></div>
+    <section class="slide" aria-labelledby="s12">
+      <div class="slide-head"><span class="eyebrow">Код · крок 5/5</span><h2 id="s12">Збираємо проєкт і запускаємо</h2></div>
       <div class="grid-2">
-        <div class="card glow-amber"><h3 class="accent">Чому доповнюємо ключ?</h3><p>Деякі літери можуть бути відсутні в короткому тексті. Призначаємо ще невикористані літери, щоб побудувати валідну перестановку для класу шифру.</p><div class="callout">Це не робить здогад правильним — воно лише дає змогу показати текст-кандидат.</div></div>
-        <div class="code-card"><div class="code-title">Додай цей метод усередину FrequencyCracker</div><pre><code>    def candidate(self, ciphertext):
-        mapping = self.mapping.copy()
-        unused = iter(
-            letter for letter in ALPHABET
-            if letter not in mapping.values()
-        )
-        for letter in ALPHABET:
-            if letter not in mapping:
-                mapping[letter] = next(unused)
-
-        key = "".join(mapping[letter] for letter in ALPHABET)
-        plaintext = SubstitutionCipher(key).decrypt(ciphertext)
-        return key, plaintext</code></pre></div>
+        <div class="card"><h3 class="cyan">Останній блок — без відступу перед if</h3><p>Збережи файл у UTF-8 і запусти з теки проєкту: <code>python main.py</code>. У PyCharm можна натиснути Run.</p><p>Має з'явитися зашифрований текст, <code>Перевірка: True</code>, перші десять частот і приблизний кандидат.</p></div>
+        <div class="code-card"><div class="code-title">main.py · рядки 70–80</div><pre><code data-student-code>if __name__ == "__main__":
+    cipher = SubstitutionCipher(KEY)
+    message = (DATA / "message.txt").read_text(encoding="utf-8")
+    reference = (DATA / "stats_text.txt").read_text(encoding="utf-8")
+    ciphertext = (DATA / "ciphertext.txt").read_text(encoding="utf-8")
+    print("Шифрування:", cipher.encrypt(message))
+    print("Перевірка:", cipher.decrypt(cipher.encrypt(message)) == message)
+    print("Частоти:", TextAnalyzer().frequencies(reference)[:10])
+    cracker = FrequencyCracker()
+    cracker.suggest(ciphertext, reference)
+    print("Кандидат:", cracker.candidate(ciphertext))</code></pre></div>
       </div>
-      <aside class="teacher-notes">Зверніть увагу на відступи: метод candidate має бути всередині класу FrequencyCracker на тому самому рівні, що й suggest.</aside>
+      <aside class="teacher-notes">Якщо з'являється ModuleNotFoundError, перевірте розташування папки starter поруч із main.py. Якщо кандидат нечитабельний, це очікуване обмеження частотного методу.</aside>
     </section>
 
-    <section class="slide" aria-labelledby="step8">
-      <div class="slide-head"><div><span class="eyebrow">Крок 7 · main.py</span><h2 id="step8">Додаємо запуск режимів</h2></div><span class="badge">Файли даних уже готові</span></div>
+    <section class="slide" aria-labelledby="s13">
+      <div class="slide-head"><span class="eyebrow">Перевірка проєкту</span><h2 id="s13">Перевіряємо українські літери та ручну здогадку</h2></div>
       <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Створи main.py</h3><p>Цей невеликий файл з’єднує класи та навчальні тексти. Блок нижче — повний запуск режимів <code>stats</code>, <code>encrypt</code> і <code>crack</code>.</p><div class="panel"><code>python main.py stats</code><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br><code>python main.py crack</code></div></div>
-        <div class="code-card"><div class="code-title">main.py · частина 1/2</div><pre><code>import argparse
-from pathlib import Path
-from cipher import FrequencyCracker, SubstitutionCipher, TextAnalyzer
-
-LESSON_DIR = Path(__file__).resolve().parent
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("stats", "encrypt", "crack"))
-    parser.add_argument("--key")
-    parser.add_argument("--interactive", action="store_true")
-    args = parser.parse_args()
-
-    if args.mode == "stats":
-        text = (LESSON_DIR / "stats_text.txt").read_text(
-            encoding="utf-8"
-        )
-        TextAnalyzer.print_frequencies(text, "Reference frequencies:")
-    elif args.mode == "encrypt":
-        if not args.key:
-            parser.error("encrypt mode requires --key")
-        try:
-            cipher = SubstitutionCipher(args.key)
-        except ValueError as error:
-            parser.error(str(error))
-        text = (LESSON_DIR / "message.txt").read_text(
-            encoding="utf-8"
-        )
-        encrypted = cipher.encrypt(text)
-        output = LESSON_DIR / "encrypted.txt"
-        output.write_text(encrypted, encoding="utf-8")
-        print(f"Saved encrypted text to {output.name}:")
-        print(encrypted)</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Учні скопіюють обидві частини main.py в один файл. Path(__file__) означає, що файли даних шукаються поряд із програмою, незалежно від поточної теки термінала.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step9">
-      <div class="slide-head"><div><span class="eyebrow">Крок 7 · main.py</span><h2 id="step9">Завершуємо режим підбору</h2></div><span class="badge">Копіюй продовження всередину main()</span></div>
-      <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Додай до main.py</h3><p>Продовжуй гілку <code>elif args.mode == "encrypt"</code> після останнього <code>print(encrypted)</code>. Після функції <code>main</code> додай допоміжну функцію та точку входу.</p><p>Після цього проєкт повністю зібраний.</p></div>
-        <div class="code-card"><div class="code-title">main.py · частина 2/2</div><pre><code>    else:
-        ciphertext = (LESSON_DIR / "ciphertext.txt").read_text(
-            encoding="utf-8"
-        )
-        reference = (LESSON_DIR / "stats_text.txt").read_text(
-            encoding="utf-8"
-        )
-        TextAnalyzer.print_frequencies(ciphertext, "Ciphertext frequencies:")
-        cracker = FrequencyCracker()
-        key, candidate = cracker.suggest(ciphertext, reference)
-        print(f"\nFrequency-based key guess: {key}")
-        print(candidate)
-        if args.interactive:
-            interactive_crack(cracker, ciphertext)
-
-
-def interactive_crack(cracker, ciphertext):
-    print("Enter X=E to change a guess, U to undo, Enter to finish.")
-    while True:
-        answer = input("Guess: ").strip().upper()
-        if not answer:
-            return
-        if answer == "U":
-            if not cracker.undo_mapping():
-                print("There is no guess to undo.")
-        elif len(answer) == 3 and answer[1] == "=":
-            try:
-                cracker.set_mapping(answer[0], answer[2])
-            except ValueError as error:
-                print(error)
-                continue
-        else:
-            print("Use X=E, U, or Enter.")
-            continue
-        key, candidate = cracker.candidate(ciphertext)
-        print(f"Key guess: {key}")
-        print(candidate)
-
-
-if __name__ == "__main__":
-    main()</code></pre></div>
-      </div>
-      <aside class="teacher-notes">Перевірте структуру відступів і те, що interactive_crack розміщена на рівні модуля, а не всередині main.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="step10">
-      <div class="slide-head"><div><span class="eyebrow">Крок 8 · перевірка</span><h2 id="step10">Запускаємо кожен етап і тестуємо класи</h2></div><span class="badge">Робочий проєкт готовий</span></div>
-      <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Перевір у терміналі</h3><div class="panel"><code>python main.py stats</code><br>Побач таблицю частот.<br><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br>Перевір файл <code>encrypted.txt</code>.<br><br><code>python main.py crack --interactive</code><br>Спробуй заміну <code>X=E</code>, тоді <code>U</code>.</div></div>
-        <div class="card glow-amber"><h3 class="accent">Перевір інваріанти</h3><div class="code-card"><div class="code-title">python -c "..." або окремий test.py</div><pre><code>from cipher import SubstitutionCipher, TextAnalyzer
-
-key = "QWERTYUIOPASDFGHJKLZXCVBNM"
-cipher = SubstitutionCipher(key)
-text = "Hello, Python!"
+        <div class="card"><h3 class="accent">Окремо в консолі Python</h3><p>Запусти <code>python</code> у теці проєкту та введи:</p><div class="code-card"><div class="code-title">Перевірка, не потрібно додавати в main.py</div><pre><code>from main import SubstitutionCipher, KEY
+cipher = SubstitutionCipher(KEY)
+text = "Ґанок, їжак і Єва!"
 assert cipher.decrypt(cipher.encrypt(text)) == text
-assert TextAnalyzer.frequencies("AAB!")[0][0] == "A"
-print("All checks passed")</code></pre></div></div>
+print("Перевірено!")</code></pre></div></div>
+        <div class="card"><h3 class="cyan">Як покращити кандидат?</h3><ol><li>Після <code>cracker.suggest(...)</code> додай <code>cracker.swap("А", "Б")</code>.</li><li>Ще раз виведи <code>cracker.candidate(ciphertext)</code>.</li><li>Спробуй <code>cracker.undo()</code> і перевір, що попередній варіант повернувся.</li></ol><p>Це заміна здогадок для шифролітер, а не зміна вихідних файлів.</p></div>
       </div>
-      <aside class="teacher-notes">Якщо учні отримують нечіткий текст-кандидат, це очікувано для простого частотного методу. Перевірка encrypt/decrypt із відомим ключем має бути точною.</aside>
+      <aside class="teacher-notes">Також попросіть перевірити, що SubstitutionCipher("А" * 33) викликає ValueError. Учні можуть змінювати власний message.txt або запропонувати довший текст для частот.</aside>
     </section>
 
-    <section class="slide" aria-labelledby="s16">
-      <div class="slide-head"><div><span class="eyebrow">15 · Практична робота</span><h2 id="s16">Запусти — спостерігай — поясни</h2></div><span class="badge">Міні-проєкт: таємна записка</span></div>
-      <div class="grid-2">
-        <div class="card glow-green"><h3 class="green">Перевір код</h3><ol><li>Запусти режим <code>stats</code> і знайди найчастішу літеру.</li><li>Зашифруй файл повідомлення з правильним ключем.</li><li>Переконайся, що створився <code>encrypted.txt</code>.</li><li>Запусти <code>crack</code> і прочитай отриманий кандидат.</li></ol></div>
-        <div class="card glow-amber"><h3 class="accent">Критерій успіху</h3><p>Ти можеш показати, де зберігається ключ, як працює зворотна таблиця і чому результат криптоаналізу може бути приблизним.</p><div class="panel"><code>assert cipher.decrypt(cipher.encrypt(text)) == text</code></div><p class="note" style="margin-top:8px">Порада: для точного тесту спершу перевір шифрування й розшифрування з тим самим ключем.</p></div>
+    <section class="slide" aria-labelledby="s14">
+      <div class="slide-head"><span class="eyebrow">Підсумок</span><h2 id="s14">Чи можна довіряти першій здогадці?</h2></div>
+      <div class="card"><h3 class="accent">Найчастіша шифролітера завжди означає найчастішу літеру української?</h3>
+        <div class="quiz-options" data-answer="no" data-explanation="Частоти конкретного тексту відрізняються від довідкових; здогадку треба перевіряти.">
+          <button type="button" data-choice="yes">Так, це точний доказ</button>
+          <button type="button" data-choice="no">Ні, це лише гіпотеза</button>
+        </div><p class="quiz-feedback" aria-live="polite"></p>
       </div>
-      <aside class="teacher-notes">Залиште час на запуск, виправлення шляху до файлів і читання результату. Попросіть учнів не трактувати незрозумілий кандидат як помилку самого класу шифрування.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s17">
-      <div class="slide-head"><div><span class="eyebrow">16 · Самостійне завдання</span><h2 id="s17">Покращ свій дешифратор</h2></div><span class="badge">Класи + статистика + власні рішення</span></div>
-      <div class="grid-2">
-        <div class="card glow-purple"><h3 class="purple">Обов’язкова частина</h3><ul><li>використати <code>SubstitutionCipher</code> для шифрування;</li><li>порахувати статистику довідкового тексту;</li><li>отримати текст-кандидат у <code>FrequencyCracker</code>;</li><li>перевірити хоча б один невалідний ключ.</li></ul></div>
-        <div class="card glow-cyan"><h3 class="cyan">Завдання на вибір</h3><ul><li>додати свій довший англійський текст для статистики;</li><li>показувати топ-5 літер таблицею;</li><li>додати метод ручної заміни однієї пари;</li><li>обробити текст із цифрами та пунктуацією й перевірити їх збереження.</li></ul></div>
-      </div>
-      <div class="callout"><strong>Результат проєкту:</strong> програма приймає текст і ключ для шифрування та використовує окрему вибірку для частотної здогадки.</div>
-      <aside class="teacher-notes">Для учнів, які швидко впоралися: запропонуйте додати інструмент ручного редагування відповідностей або порівняти кілька зашифрованих текстів разом.</aside>
-    </section>
-
-    <section class="slide" aria-labelledby="s18">
-      <div class="slide-head"><div><span class="eyebrow">17 · Швидка перевірка</span><h2 id="s18">Який висновок правильний?</h2></div><span class="badge">Натисни відповідь</span></div>
-      <div class="card glow-amber">
-        <h3 class="accent">Частотний аналіз показав, що літера X найчастіша. Що можна сказати?</h3>
-        <div class="quiz-options" data-answer="guess" data-explanation="Це корисна підказка, але не доказ. Частоти залежать від довжини та змісту тексту.">
-          <button class="btn" type="button" data-choice="certain">X точно замінює найчастішу літеру англійської</button>
-          <button class="btn" type="button" data-choice="guess">X може відповідати частій літері; треба перевірити інші підказки</button>
-          <button class="btn" type="button" data-choice="random">Частоти не мають жодної користі</button>
-        </div>
-        <p class="quiz-feedback" aria-live="polite"></p>
-      </div>
-      <div class="callout"><strong>Квиток на вихід:</strong> назви одну перевірку правильності ключа й одну причину, чому частотний аналіз помиляється.</div>
-      <aside class="teacher-notes">Правильна відповідь — друга. Попросіть пояснити її своїми словами та назвати приклад додаткової підказки.</aside>
+      <div class="callout"><strong>Квиток на вихід:</strong> навіщо рекурсії базовий випадок? Яка структура впорядковує частоти? Як стек допомагає скасувати здогадку?</div>
+      <aside class="teacher-notes">Правильна відповідь — друга. Попросіть учнів пояснити різницю між розшифруванням з відомим ключем і криптоаналізом без нього.</aside>
     </section>
   </main>
 
-  <footer>
-    <div class="shell footline">
-      <button id="previous" class="btn" type="button" aria-label="Попередній слайд">← Назад</button>
-      <span class="hint">Клавіші ← → · Home · End</span>
-      <button id="next" class="btn btn-primary" type="button" aria-label="Наступний слайд">Далі →</button>
-    </div>
-  </footer>
+  <footer><div class="shell row">
+    <button id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
+    <span class="hint">Клавіші ← → · Home · End</span>
+    <button id="next" class="primary" type="button" aria-label="Наступний слайд">Далі →</button>
+  </div></footer>
 
   <script>
     (() => {
@@ -815,7 +301,6 @@ print("All checks passed")</code></pre></div></div>
       const notesToggle = document.querySelector("#notesToggle");
       let current = 0;
       progress.setAttribute("aria-valuemax", String(slides.length));
-
       function showSlide(index) {
         current = Math.max(0, Math.min(index, slides.length - 1));
         slides.forEach((slide, position) => {
@@ -827,9 +312,8 @@ print("All checks passed")</code></pre></div></div>
         progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
         previous.disabled = current === 0;
         next.disabled = current === slides.length - 1;
-        document.title = `${slides[current].querySelector("h1, h2").textContent.trim()} · Урок 13`;
+        document.title = `${slides[current].querySelector("h1, h2").textContent.trim()} · Python`;
       }
-
       previous.addEventListener("click", () => showSlide(current - 1));
       next.addEventListener("click", () => showSlide(current + 1));
       notesToggle.addEventListener("click", () => {
@@ -850,11 +334,9 @@ print("All checks passed")</code></pre></div></div>
         const feedback = quiz.parentElement.querySelector(".quiz-feedback");
         quiz.querySelectorAll("button").forEach((button) => {
           button.addEventListener("click", () => {
-            const correct = button.dataset.choice === quiz.dataset.answer;
-            feedback.textContent = correct
+            feedback.textContent = button.dataset.choice === quiz.dataset.answer
               ? `Так! ${quiz.dataset.explanation}`
-              : `Спробуй ще раз. Підказка: ${quiz.dataset.explanation}`;
-            feedback.className = `quiz-feedback ${correct ? "correct" : "incorrect"}`;
+              : `Спробуй ще раз. ${quiz.dataset.explanation}`;
           });
         });
       });

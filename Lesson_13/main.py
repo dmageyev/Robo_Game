@@ -1,83 +1,80 @@
-"""Command-line entry point for the substitution-cipher lesson."""
-
-import argparse
 from pathlib import Path
+from starter.structures import BinarySearchTree, Queue, Stack
+ALPHABET = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ"
+KEY = ALPHABET[::-1]
+DATA = Path(__file__).resolve().parent / "starter"
 
-from cipher import FrequencyCracker, SubstitutionCipher, TextAnalyzer
+class SubstitutionCipher:
+    def __init__(self, key):
+        key = key.upper()
+        if len(key) != len(ALPHABET) or set(key) != set(ALPHABET):
+            raise ValueError("Ключ має містити всі 33 українські літери.")
+        self.key = key
+    def transform(self, text, source, target):
+        table = str.maketrans(source + source.lower(), target + target.lower())
+        queue = Queue()
+        for letter in text:
+            queue.enqueue(letter)
+        result = []
+        while not queue.is_empty():
+            result.append(queue.dequeue().translate(table))
+        return "".join(result)
+    def encrypt(self, text):
+        return self.transform(text, ALPHABET, self.key)
+    def decrypt(self, text):
+        return self.transform(text, self.key, ALPHABET)
 
+class TextAnalyzer:
+    def frequencies(self, text):
+        counts = {}
+        for char in text:
+            letter = char.upper()
+            if len(letter) == 1 and letter in ALPHABET:
+                counts[letter] = counts.get(letter, 0) + 1
+        if not counts:
+            raise ValueError("У тексті немає українських літер.")
+        tree = BinarySearchTree()
+        for letter, count in counts.items():
+            tree.insert((count, letter))
+        return tree.inorder(reverse=True)
 
-LESSON_DIR = Path(__file__).resolve().parent
+class FrequencyCracker:
+    def __init__(self):
+        self.history = Stack()
+        self.mapping = {}
+    def suggest(self, ciphertext, reference):
+        analyzer = TextAnalyzer()
+        cipher_order = [letter for _, letter in analyzer.frequencies(ciphertext)]
+        plain_order = [letter for _, letter in analyzer.frequencies(reference)]
+        cipher_order += [letter for letter in ALPHABET if letter not in cipher_order]
+        plain_order += [letter for letter in ALPHABET if letter not in plain_order]
+        self.mapping = dict(zip(cipher_order, plain_order))
 
+    def candidate(self, text):
+        key = "".join(next(c for c in ALPHABET if self.mapping[c] == p)
+                      for p in ALPHABET)
+        return SubstitutionCipher(key).decrypt(text)
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Learn substitution ciphers and frequency analysis."
-    )
-    parser.add_argument("mode", choices=("stats", "encrypt", "crack"))
-    parser.add_argument(
-        "--key",
-        help="26-letter substitution key (required for encrypt mode)",
-    )
-    parser.add_argument(
-        "--interactive",
-        action="store_true",
-        help="allow manual letter guesses and undo while cracking",
-    )
-    args = parser.parse_args()
+    def swap(self, first, second):
+        if len(first) != 1 or len(second) != 1 or first not in ALPHABET or second not in ALPHABET:
+            raise ValueError("Введіть дві українські літери.")
+        self.history.push(self.mapping.copy())
+        self.mapping[first], self.mapping[second] = self.mapping[second], self.mapping[first]
 
-    if args.mode == "stats":
-        text = (LESSON_DIR / "stats_text.txt").read_text(encoding="utf-8")
-        TextAnalyzer.print_frequencies(text, "Reference text frequencies:")
-    elif args.mode == "encrypt":
-        if not args.key:
-            parser.error("encrypt mode requires --key")
-        try:
-            cipher = SubstitutionCipher(args.key)
-        except ValueError as error:
-            parser.error(str(error))
-        message = (LESSON_DIR / "message.txt").read_text(encoding="utf-8")
-        encrypted = cipher.encrypt(message)
-        output_path = LESSON_DIR / "encrypted.txt"
-        output_path.write_text(encrypted, encoding="utf-8")
-        print(f"Encrypted message saved to {output_path.name}:")
-        print(encrypted)
-    else:
-        ciphertext = (LESSON_DIR / "ciphertext.txt").read_text(encoding="utf-8")
-        reference_text = (LESSON_DIR / "stats_text.txt").read_text(
-            encoding="utf-8"
-        )
-        TextAnalyzer.print_frequencies(ciphertext, "Ciphertext frequencies:")
-        cracker = FrequencyCracker()
-        key, candidate = cracker.suggest(ciphertext, reference_text)
-        print(f"\nFrequency-based key guess: {key}")
-        print("Candidate plaintext:")
-        print(candidate)
-        if args.interactive:
-            interactive_crack(cracker, ciphertext)
-
-
-def interactive_crack(cracker, ciphertext):
-    print("\nEnter a mapping like X=E, U to undo, or Enter to finish.")
-    while True:
-        answer = input("Guess: ").strip().upper()
-        if not answer:
-            return
-        if answer == "U":
-            if not cracker.undo_mapping():
-                print("There is no guess to undo.")
-        elif len(answer) == 3 and answer[1] == "=":
-            try:
-                cracker.set_mapping(answer[0], answer[2])
-            except ValueError as error:
-                print(error)
-                continue
-        else:
-            print("Use the format X=E, U, or Enter.")
-            continue
-        key, candidate = cracker.candidate(ciphertext)
-        print(f"Key guess: {key}")
-        print(candidate)
-
+    def undo(self):
+        if self.history.is_empty():
+            return False
+        self.mapping = self.history.pop()
+        return True
 
 if __name__ == "__main__":
-    main()
+    cipher = SubstitutionCipher(KEY)
+    message = (DATA / "message.txt").read_text(encoding="utf-8")
+    reference = (DATA / "stats_text.txt").read_text(encoding="utf-8")
+    ciphertext = (DATA / "ciphertext.txt").read_text(encoding="utf-8")
+    print("Шифрування:", cipher.encrypt(message))
+    print("Перевірка:", cipher.decrypt(cipher.encrypt(message)) == message)
+    print("Частоти:", TextAnalyzer().frequencies(reference)[:10])
+    cracker = FrequencyCracker()
+    cracker.suggest(ciphertext, reference)
+    print("Кандидат:", cracker.candidate(ciphertext))
