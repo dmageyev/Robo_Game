@@ -126,10 +126,10 @@
         <div class="topline">
           <span class="hint"><code>← → · Home · End</code></span>
           <button id="notesToggle" class="btn" type="button" aria-pressed="false">Нотатки викладача</button>
-          <span id="counter" class="counter">Слайд 1 з 18</span>
+          <span id="counter" class="counter">Слайд 1 з 32</span>
         </div>
       </div>
-      <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="18" aria-valuenow="1">
+      <div class="progress" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="32" aria-valuenow="1">
         <div id="progressFill" class="progress-fill"></div>
       </div>
     </div>
@@ -149,10 +149,62 @@
       <aside class="teacher-notes"><strong>Хук, 1 хв:</strong> покажіть учням короткий шифротекст і запитайте, які підказки можна знайти, не знаючи ключа. Підкресліть: це історична навчальна головоломка, не сучасний захист даних.</aside>
     </section>
 
+    <section class="slide" aria-labelledby="s12a">
+      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12a">Рекурсія: розв’язуємо задачу частинами</h2></div><span class="badge">Функція викликає себе</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Два обов’язкові елементи</h3><ul><li><strong>Базовий випадок</strong> зупиняє рекурсію.</li><li><strong>Рекурсивний випадок</strong> зменшує задачу і викликає функцію знову.</li><li>Виклики чекають один на одного у стеку викликів.</li></ul><div class="callout">Без базового випадку Python зупинить програму з <code>RecursionError</code>.</div></div>
+        <div class="card"><h3 class="amber">Приклад із уроку 12</h3><div class="code-card"><div class="code-title">Встав у Python і запусти</div><pre><code>def sum_list(numbers):
+    if not numbers:       # базовий випадок
+        return 0
+    return numbers[0] + sum_list(numbers[1:])
+
+task_numbers = [3, 7, 6, 12, -3, 34, 55]
+print(sum_list(task_numbers))  # 114</code></pre></div></div>
+      </div>
+      <aside class="teacher-notes">Пройдіть перші два виклики на дошці: сума списку дорівнює першому елементу плюс сума решти; порожній список дає 0.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s12b">
+      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12b">Дерево пошуку: кожен крок звужує пошук</h2></div><span class="badge">Ліворуч менше · праворуч більше</span></div>
+      <div class="grid-2">
+        <div class="card glow-amber"><h3 class="accent">Словник дерева</h3><ul><li><strong>Корінь</strong> — перший вузол.</li><li><strong>Вузол</strong> зберігає значення та посилання на дітей.</li><li><strong>Лист</strong> — вузол без дітей.</li><li><strong>Піддерево</strong> — вузол разом із нащадками.</li></ul></div>
+        <div class="card glow-green"><h3 class="green">Властивість BST</h3><div class="panel"><code>усі значення зліва &lt; вузол &lt; усі значення справа</code></div><p style="margin-top:9px">Тому під час пошуку достатньо порівняти значення й перейти лише в одну гілку.</p><div class="panel"><code>          7<br>       /     \<br>      3       9<br>     / \     / \<br>    1   5   8  10</code></div></div>
+      </div>
+      <aside class="teacher-notes">Намалюйте дерево з прикладу Lesson 12 і запитайте, які вузли перевіримо, шукаючи 8: 7 → 9 → 8.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s12c">
+      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12c">Рекурсивна вставка у BST</h2></div><span class="badge">Базовий випадок: вільне місце</span></div>
+      <div class="grid-2">
+        <div class="card glow-purple"><h3 class="purple">Ідея методу</h3><p>Порівнюємо значення з поточним вузлом. Якщо потрібне місце зайняте — рекурсивно шукаємо його у відповідному піддереві.</p><p>У проєкті уроку це правило впорядкує пари <code>(частота, літера)</code>.</p></div>
+        <div class="card"><h3 class="cyan">Фрагмент із lesson 12</h3><div class="code-card"><div class="code-title">Рекурсивна вставка — спрощений приклад</div><pre><code>def _insert(self, node, value):
+    if value &lt; node.value:
+        if node.left is None:
+            node.left = Node(value)  # базовий випадок
+        else:
+            self._insert(node.left, value)
+    elif value &gt; node.value:
+        if node.right is None:
+            node.right = Node(value)
+        else:
+            self._insert(node.right, value)</code></pre></div></div>
+      </div>
+      <aside class="teacher-notes">У повному проєкті цей самий алгоритм працює з кортежами: спершу порівнюється частота, а за рівності — літера.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="s12d">
+      <div class="slide-head"><div><span class="eyebrow">Повторення · Урок 12</span><h2 id="s12d">Обхід дерева теж рекурсивний</h2></div><span class="badge">In-order traversal</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Ліворуч → вузол → праворуч</h3><p>In-order обхід BST повертає значення у відсортованому порядку. Якщо поміняти ліву та праву гілки місцями — отримаємо зворотний порядок.</p><div class="callout">У статистиці це дає рейтинг літер від рідкісної до найчастішої — без окремого сортування.</div></div>
+        <div class="card glow-amber"><h3 class="accent">Складність</h3><ul><li>пошук/вставка: у середньому <code>O(log n)</code> для збалансованого дерева;</li><li>у найгіршому випадку: <code>O(n)</code>, якщо дерево стало ланцюжком;</li><li>обхід усіх вузлів: <code>O(n)</code>.</li></ul></div>
+      </div>
+      <aside class="teacher-notes">Поясніть, що дерево не гарантує баланс. У цьому проєкті вузлів лише до 26, тож важливіше повторити рекурсію та порядок, ніж оптимізувати структуру.</aside>
+    </section>
+
     <section class="slide" aria-labelledby="s2">
       <div class="slide-head"><div><span class="eyebrow">01 · Мета й повторення</span><h2 id="s2">Що вже вміємо — і що додамо?</h2></div><span class="badge">Класи · рядки · цикли</span></div>
       <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Згадаємо</h3><ul><li><code>class</code>, <code>__init__</code>, атрибути й методи;</li><li>рядки та методи <code>upper()</code>, <code>translate()</code>;</li><li>словники, цикли й перебір символів;</li><li>підрахунок елементів через <code>Counter</code>.</li></ul></div>
+        <div class="card glow-cyan"><h3 class="cyan">Згадаємо</h3><ul><li><code>class</code>, <code>__init__</code>, атрибути й методи;</li><li>рядки та методи <code>upper()</code>, <code>translate()</code>;</li><li>словники, цикли й перебір символів;</li><li>класи LinkedList, Stack, Queue та BST із попередніх уроків.</li></ul></div>
         <div class="card glow-amber"><h3 class="accent">Після уроку ти зможеш</h3><ul><li>пояснити, як працює шифр простої заміни;</li><li>перевірити, що ключ містить усі літери рівно один раз;</li><li>порахувати частоти символів у тексті;</li><li>отримати першу здогадку про відкритий текст.</li></ul></div>
       </div>
       <div class="callout"><strong>Питання:</strong> як клас може зберегти ключ так, щоб кілька методів могли ним користуватися?</div>
@@ -193,7 +245,7 @@
       <div class="slide-head"><div><span class="eyebrow">05 · ООП у проєкті</span><h2 id="s6">Клас зберігає ключ і вміє працювати з текстом</h2></div><span class="badge">Інкапсуляція поведінки</span></div>
       <div class="grid-2">
         <div class="card"><h3 class="cyan">Методи об’єкта</h3><ul><li><code>__init__(key)</code> перевіряє та зберігає ключ;</li><li><code>encrypt(text)</code> виконує заміну вперед;</li><li><code>decrypt(text)</code> виконує зворотну заміну.</li></ul><p>Об’єкт має власний ключ: можна створити кілька шифраторів із різними правилами.</p></div>
-        <div class="card glow-purple"><h3 class="purple">Перевірка ключа</h3><div class="code-card"><div class="code-title">основа класу з main.py</div><pre><code>class SubstitutionCipher:
+        <div class="card glow-purple"><h3 class="purple">Перевірка ключа</h3><div class="code-card"><div class="code-title">фрагмент класу SubstitutionCipher</div><pre><code>class SubstitutionCipher:
     def __init__(self, key):
         key = key.upper()
         if len(key) != 26 or set(key) != set(ALPHABET):
@@ -249,7 +301,7 @@ print(cipher.decrypt(secret))    # Hello, Python!</code></pre></div></div>
     </section>
 
     <section class="slide" aria-labelledby="s10">
-      <div class="slide-head"><div><span class="eyebrow">09 · Статистика літер</span><h2 id="s10">Лічимо, а не вгадуємо навмання</h2></div><span class="badge mono">Counter → частоти</span></div>
+      <div class="slide-head"><div><span class="eyebrow">09 · Статистика літер</span><h2 id="s10">Лічимо, а не вгадуємо навмання</h2></div><span class="badge mono">dict → BST → рейтинг</span></div>
       <div class="grid-2">
         <div class="card glow-amber"><h3 class="accent">Частота символу</h3><p>Абсолютна частота — скільки разів літера з’явилась. Відносна частота — її частка від усіх літер у тексті.</p><div class="panel"><code>відсоток = кількість літери / кількість усіх літер × 100</code></div><p style="margin-top:9px">Пробіли й пунктуацію не включаємо в знаменник.</p></div>
         <div class="card"><h3 class="cyan">Код аналізатора</h3><div class="code-card"><div class="code-title">фрагмент TextAnalyzer</div><pre><code>counts = Counter(
@@ -314,14 +366,399 @@ candidate = SubstitutionCipher(key).decrypt(ciphertext)</code></pre></div></div>
     <section class="slide" aria-labelledby="s15">
       <div class="slide-head"><div><span class="eyebrow">14 · Структура проєкту</span><h2 id="s15">Усе потрібне вже в теці уроку</h2></div><span class="badge">Lesson_13/</span></div>
       <div class="grid-2">
-        <div class="card glow-cyan"><h3 class="cyan">Файли</h3><div class="code-card"><div class="code-title">структура</div><pre><code>Lesson_13/
-├── main.py
+        <div class="card glow-cyan"><h3 class="cyan">Файли проєкту</h3><div class="code-card"><div class="code-title">структура</div><pre><code>Lesson_13/
+├── structures.py  # класи з попередніх уроків
+├── cipher.py      # шифр, статистика, підбір
+├── main.py        # запуск програми
 ├── message.txt
 ├── stats_text.txt
-└── ciphertext.txt</code></pre></div><p style="margin-top:9px"><code>main.py</code> містить три класи; решта файлів — вхідні дані для вправ.</p></div>
+└── ciphertext.txt</code></pre></div><p style="margin-top:9px">Створюй файли в цій теці. Кожен наступний крок спирається на попередній.</p></div>
         <div class="card"><h3 class="amber">Три режими запуску</h3><div class="panel"><code>python main.py stats</code><br>Порахувати частоти у вибірці.<br><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br>Зашифрувати message.txt.<br><br><code>python main.py crack</code><br>Підібрати й надрукувати кандидата.</div></div>
       </div>
-      <aside class="teacher-notes">Якщо учні запускають команду з батьківської теки, використайте python Lesson_13/main.py stats; або спершу перейдіть у Lesson_13.</aside>
+      <aside class="teacher-notes">Три режими залишаються такими самими, але класи винесені в окремі модулі. Якщо учні запускають команду з батьківської теки, використайте python Lesson_13/main.py stats.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step1">
+      <div class="slide-head"><div><span class="eyebrow">Крок 1 · structures.py</span><h2 id="step1">Повторно використовуємо Node і LinkedList</h2></div><span class="badge">Уроки 10–11</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Створи structures.py</h3><p>Зв’язний список зберігає елементи, а <code>pop_front()</code> дає черзі швидке вилучення з початку.</p><div class="panel">Скопіюй блок у файл. Далі доповнюватимемо цей самий модуль.</div></div>
+        <div class="code-card"><div class="code-title">structures.py · частина 1/3</div><pre><code>class Node:
+    def __init__(self, value):
+        self.value = value
+        self.next = None
+
+
+class LinkedList:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+        self.size = 0
+
+    def append(self, value):
+        node = Node(value)
+        if self.tail is None:
+            self.head = self.tail = node
+        else:
+            self.tail.next = node
+            self.tail = node
+        self.size += 1
+
+    def pop_front(self):
+        if self.head is None:
+            raise IndexError("pop from empty linked list")
+        value = self.head.value
+        self.head = self.head.next
+        self.size -= 1
+        if self.head is None:
+            self.tail = None
+        return value
+
+    def __iter__(self):
+        current = self.head
+        while current is not None:
+            yield current.value
+            current = current.next
+
+    def __len__(self):
+        return self.size</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Це коротке ядро LinkedList з уроку 10: Node, head, tail, розмір та ітератор. Тут потрібні append і pop_front для черги.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step2">
+      <div class="slide-head"><div><span class="eyebrow">Крок 2 · structures.py</span><h2 id="step2">Стек і черга на базі зв’язного списку</h2></div><span class="badge">Урок 9 · LIFO і FIFO</span></div>
+      <div class="grid-2">
+        <div class="card glow-amber"><h3 class="accent">Додай після LinkedList</h3><ul><li>Черга приймає символи в порядку надходження.</li><li>Стек пам’ятає попередні здогадки; останню можна скасувати першою.</li><li>Обидві структури використовують Node/LinkedList замість дублювання логіки.</li></ul></div>
+        <div class="code-card"><div class="code-title">structures.py · частина 2/3</div><pre><code>class Stack:
+    def __init__(self):
+        self._items = LinkedList()
+
+    def push(self, value):
+        node = Node(value)
+        node.next = self._items.head
+        self._items.head = node
+        if self._items.tail is None:
+            self._items.tail = node
+        self._items.size += 1
+
+    def pop(self):
+        return self._items.pop_front()
+
+    def is_empty(self):
+        return len(self._items) == 0
+
+
+class Queue:
+    def __init__(self):
+        self._items = LinkedList()
+
+    def enqueue(self, value):
+        self._items.append(value)
+
+    def dequeue(self):
+        return self._items.pop_front()
+
+    def is_empty(self):
+        return len(self._items) == 0</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Перевірте на прикладі: Queue повертає перший доданий символ, Stack — останню збережену здогадку.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step3">
+      <div class="slide-head"><div><span class="eyebrow">Крок 3 · structures.py</span><h2 id="step3">Додаємо рекурсивне бінарне дерево пошуку</h2></div><span class="badge">Урок 12 · BST</span></div>
+      <div class="grid-2">
+        <div class="card glow-purple"><h3 class="purple">In-order повертає відсортовані дані</h3><p>Вузол зберігає пару <code>(частота, літера)</code>. Порівняння кортежів спершу порівнює частоту, а за рівності — літеру.</p><p>Метод <code>_inorder</code> рекурсивно обходить дерево; прапорець <code>reverse</code> міняє напрям сортування.</p></div>
+        <div class="code-card"><div class="code-title">structures.py · частина 3/3</div><pre><code>class TreeNode:
+    def __init__(self, value):
+        self.value = value
+        self.left = None
+        self.right = None
+
+
+class BinarySearchTree:
+    def __init__(self):
+        self.root = None
+
+    def insert(self, value):
+        if self.root is None:
+            self.root = TreeNode(value)
+        else:
+            self._insert(self.root, value)
+
+    def _insert(self, node, value):
+        if value &lt; node.value:
+            if node.left is None:
+                node.left = TreeNode(value)
+            else:
+                self._insert(node.left, value)
+        elif value &gt; node.value:
+            if node.right is None:
+                node.right = TreeNode(value)
+            else:
+                self._insert(node.right, value)
+
+    def inorder(self, reverse=False):
+        values = []
+        self._inorder(self.root, values, reverse)
+        return values
+
+    def _inorder(self, node, values, reverse):
+        if node is None:
+            return
+        first, second = (
+            (node.right, node.left) if reverse
+            else (node.left, node.right)
+        )
+        self._inorder(first, values, reverse)
+        values.append(node.value)
+        self._inorder(second, values, reverse)</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Тепер structures.py готовий. Запропонуйте додати числа 7, 3, 9 і надрукувати tree.inorder(); очікувано [3, 7, 9].</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step4">
+      <div class="slide-head"><div><span class="eyebrow">Крок 4 · cipher.py</span><h2 id="step4">Пишемо клас шифрування та розшифрування</h2></div><span class="badge">Ключ → таблиця замін</span></div>
+      <div class="grid-2">
+        <div class="card glow-green"><h3 class="green">Початок файла</h3><p>Створи <code>cipher.py</code>. Додай імпорт черги та константу алфавіту, потім клас.</p><div class="panel"><code>python -c "from cipher import SubstitutionCipher"</code><br>Перевірка імпорту після збереження.</div></div>
+        <div class="code-card"><div class="code-title">cipher.py · клас SubstitutionCipher</div><pre><code>from structures import BinarySearchTree, Queue, Stack
+
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+class SubstitutionCipher:
+    def __init__(self, key):
+        key = key.upper()
+        if len(key) != 26 or set(key) != set(ALPHABET):
+            raise ValueError("The key must contain every English letter exactly once.")
+        self.key = key
+        self._encrypt_table = str.maketrans(
+            ALPHABET + ALPHABET.lower(), key + key.lower()
+        )
+        self._decrypt_table = str.maketrans(
+            key + key.lower(), ALPHABET + ALPHABET.lower()
+        )
+
+    def encrypt(self, text):
+        return self._transform(text, self._encrypt_table)
+
+    def decrypt(self, text):
+        return self._transform(text, self._decrypt_table)
+
+    @staticmethod
+    def _transform(text, table):
+        characters = Queue()
+        for character in text:
+            characters.enqueue(character)
+        result = []
+        while not characters.is_empty():
+            result.append(characters.dequeue().translate(table))
+        return "".join(result)</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Блок відповідає класу в cipher.py; приватні таблиці тут названі без підкреслення для зрозумілого навчального прикладу. Перевірте повідомлення про невалідний ключ.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step5">
+      <div class="slide-head"><div><span class="eyebrow">Крок 5 · cipher.py</span><h2 id="step5">Рахуємо частоти й упорядковуємо їх деревом</h2></div><span class="badge">Counter-подібний клас без магії</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Додай клас TextAnalyzer</h3><p>Звичайний словник збирає лічильники. Потім BST упорядковує пари. Порожній або непотрібний текст дає порожній список.</p><div class="panel">Результат: список кортежів <code>(літера, кількість, відсоток)</code>, від найчастішої літери.</div></div>
+        <div class="code-card"><div class="code-title">cipher.py · клас TextAnalyzer</div><pre><code>class TextAnalyzer:
+    @staticmethod
+    def frequencies(text):
+        counts = {}
+        for letter in text.upper():
+            if letter in ALPHABET:
+                counts[letter] = counts.get(letter, 0) + 1
+        total = sum(counts.values())
+        if total == 0:
+            return []
+
+        tree = BinarySearchTree()
+        for letter, count in counts.items():
+            tree.insert((count, letter))
+        return [
+            (letter, count, count / total * 100)
+            for count, letter in tree.inorder(reverse=True)
+        ]
+
+    @staticmethod
+    def print_frequencies(text, title):
+        print(title)
+        rows = TextAnalyzer.frequencies(text)
+        if not rows:
+            print("No English letters found.")
+            return
+        for letter, count, percent in rows:
+            print(f"{letter}: {count:4} ({percent:5.1f}%)")</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Цей код відповідає TextAnalyzer у cipher.py. На короткій перевірці: TextAnalyzer.frequencies("AAB!") має найпершим A з частотою 2.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step6">
+      <div class="slide-head"><div><span class="eyebrow">Крок 6 · cipher.py</span><h2 id="step6">Будуємо здогадку та скасовуємо її стеком</h2></div><span class="badge">FrequencyCracker + Stack</span></div>
+      <div class="grid-2">
+        <div class="card glow-purple"><h3 class="purple">Як працює клас</h3><ul><li>зіставляє рейтинги частот двох текстів;</li><li>дозволяє вручну змінити пару літер;</li><li>перед зміною кладе копію мапи в Stack;</li><li><code>undo_mapping()</code> відновлює попередню здогадку.</li></ul><p>Додай клас у кінець <code>cipher.py</code>.</p></div>
+        <div class="code-card"><div class="code-title">cipher.py · FrequencyCracker (частина 1)</div><pre><code>class FrequencyCracker:
+    def __init__(self):
+        self.mapping = {}
+        self.history = Stack()
+
+    def suggest(self, ciphertext, reference_text):
+        cipher_order = [
+            row[0] for row in TextAnalyzer.frequencies(ciphertext)
+        ]
+        plain_order = [
+            row[0] for row in TextAnalyzer.frequencies(reference_text)
+        ]
+        self.mapping = dict(zip(cipher_order, plain_order))
+        return self.candidate(ciphertext)
+
+    def set_mapping(self, cipher_letter, plain_letter):
+        cipher_letter = cipher_letter.upper()
+        plain_letter = plain_letter.upper()
+        if cipher_letter not in ALPHABET or plain_letter not in ALPHABET:
+            raise ValueError("Guesses must be English letters A-Z.")
+        self.history.push(self.mapping.copy())
+        self.mapping = {
+            letter: value for letter, value in self.mapping.items()
+            if value != plain_letter or letter == cipher_letter
+        }
+        self.mapping[cipher_letter] = plain_letter
+
+    def undo_mapping(self):
+        if self.history.is_empty():
+            return False
+        self.mapping = self.history.pop()
+        return True</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Копія словника потрібна, щоб подальші ручні зміни не зіпсували стан, збережений у стеку.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step7">
+      <div class="slide-head"><div><span class="eyebrow">Крок 6 · продовження cipher.py</span><h2 id="step7">Збираємо повний ключ і читаємо кандидат</h2></div><span class="badge">Допиши метод candidate</span></div>
+      <div class="grid-2">
+        <div class="card glow-amber"><h3 class="accent">Чому доповнюємо ключ?</h3><p>Деякі літери можуть бути відсутні в короткому тексті. Призначаємо ще невикористані літери, щоб побудувати валідну перестановку для класу шифру.</p><div class="callout">Це не робить здогад правильним — воно лише дає змогу показати текст-кандидат.</div></div>
+        <div class="code-card"><div class="code-title">Додай цей метод усередину FrequencyCracker</div><pre><code>    def candidate(self, ciphertext):
+        mapping = self.mapping.copy()
+        unused = iter(
+            letter for letter in ALPHABET
+            if letter not in mapping.values()
+        )
+        for letter in ALPHABET:
+            if letter not in mapping:
+                mapping[letter] = next(unused)
+
+        key = "".join(mapping[letter] for letter in ALPHABET)
+        plaintext = SubstitutionCipher(key).decrypt(ciphertext)
+        return key, plaintext</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Зверніть увагу на відступи: метод candidate має бути всередині класу FrequencyCracker на тому самому рівні, що й suggest.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step8">
+      <div class="slide-head"><div><span class="eyebrow">Крок 7 · main.py</span><h2 id="step8">Додаємо запуск режимів</h2></div><span class="badge">Файли даних уже готові</span></div>
+      <div class="grid-2">
+        <div class="card glow-green"><h3 class="green">Створи main.py</h3><p>Цей невеликий файл з’єднує класи та навчальні тексти. Блок нижче — повний запуск режимів <code>stats</code>, <code>encrypt</code> і <code>crack</code>.</p><div class="panel"><code>python main.py stats</code><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br><code>python main.py crack</code></div></div>
+        <div class="code-card"><div class="code-title">main.py · частина 1/2</div><pre><code>import argparse
+from pathlib import Path
+from cipher import FrequencyCracker, SubstitutionCipher, TextAnalyzer
+
+LESSON_DIR = Path(__file__).resolve().parent
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("stats", "encrypt", "crack"))
+    parser.add_argument("--key")
+    parser.add_argument("--interactive", action="store_true")
+    args = parser.parse_args()
+
+    if args.mode == "stats":
+        text = (LESSON_DIR / "stats_text.txt").read_text(
+            encoding="utf-8"
+        )
+        TextAnalyzer.print_frequencies(text, "Reference frequencies:")
+    elif args.mode == "encrypt":
+        if not args.key:
+            parser.error("encrypt mode requires --key")
+        try:
+            cipher = SubstitutionCipher(args.key)
+        except ValueError as error:
+            parser.error(str(error))
+        text = (LESSON_DIR / "message.txt").read_text(
+            encoding="utf-8"
+        )
+        encrypted = cipher.encrypt(text)
+        output = LESSON_DIR / "encrypted.txt"
+        output.write_text(encrypted, encoding="utf-8")
+        print(f"Saved encrypted text to {output.name}:")
+        print(encrypted)</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Учні скопіюють обидві частини main.py в один файл. Path(__file__) означає, що файли даних шукаються поряд із програмою, незалежно від поточної теки термінала.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step9">
+      <div class="slide-head"><div><span class="eyebrow">Крок 7 · main.py</span><h2 id="step9">Завершуємо режим підбору</h2></div><span class="badge">Копіюй продовження всередину main()</span></div>
+      <div class="grid-2">
+        <div class="card glow-cyan"><h3 class="cyan">Додай до main.py</h3><p>Продовжуй гілку <code>elif args.mode == "encrypt"</code> після останнього <code>print(encrypted)</code>. Після функції <code>main</code> додай допоміжну функцію та точку входу.</p><p>Після цього проєкт повністю зібраний.</p></div>
+        <div class="code-card"><div class="code-title">main.py · частина 2/2</div><pre><code>    else:
+        ciphertext = (LESSON_DIR / "ciphertext.txt").read_text(
+            encoding="utf-8"
+        )
+        reference = (LESSON_DIR / "stats_text.txt").read_text(
+            encoding="utf-8"
+        )
+        TextAnalyzer.print_frequencies(ciphertext, "Ciphertext frequencies:")
+        cracker = FrequencyCracker()
+        key, candidate = cracker.suggest(ciphertext, reference)
+        print(f"\nFrequency-based key guess: {key}")
+        print(candidate)
+        if args.interactive:
+            interactive_crack(cracker, ciphertext)
+
+
+def interactive_crack(cracker, ciphertext):
+    print("Enter X=E to change a guess, U to undo, Enter to finish.")
+    while True:
+        answer = input("Guess: ").strip().upper()
+        if not answer:
+            return
+        if answer == "U":
+            if not cracker.undo_mapping():
+                print("There is no guess to undo.")
+        elif len(answer) == 3 and answer[1] == "=":
+            try:
+                cracker.set_mapping(answer[0], answer[2])
+            except ValueError as error:
+                print(error)
+                continue
+        else:
+            print("Use X=E, U, or Enter.")
+            continue
+        key, candidate = cracker.candidate(ciphertext)
+        print(f"Key guess: {key}")
+        print(candidate)
+
+
+if __name__ == "__main__":
+    main()</code></pre></div>
+      </div>
+      <aside class="teacher-notes">Перевірте структуру відступів і те, що interactive_crack розміщена на рівні модуля, а не всередині main.</aside>
+    </section>
+
+    <section class="slide" aria-labelledby="step10">
+      <div class="slide-head"><div><span class="eyebrow">Крок 8 · перевірка</span><h2 id="step10">Запускаємо кожен етап і тестуємо класи</h2></div><span class="badge">Робочий проєкт готовий</span></div>
+      <div class="grid-2">
+        <div class="card glow-green"><h3 class="green">Перевір у терміналі</h3><div class="panel"><code>python main.py stats</code><br>Побач таблицю частот.<br><br><code>python main.py encrypt --key QWERTYUIOPASDFGHJKLZXCVBNM</code><br>Перевір файл <code>encrypted.txt</code>.<br><br><code>python main.py crack --interactive</code><br>Спробуй заміну <code>X=E</code>, тоді <code>U</code>.</div></div>
+        <div class="card glow-amber"><h3 class="accent">Перевір інваріанти</h3><div class="code-card"><div class="code-title">python -c "..." або окремий test.py</div><pre><code>from cipher import SubstitutionCipher, TextAnalyzer
+
+key = "QWERTYUIOPASDFGHJKLZXCVBNM"
+cipher = SubstitutionCipher(key)
+text = "Hello, Python!"
+assert cipher.decrypt(cipher.encrypt(text)) == text
+assert TextAnalyzer.frequencies("AAB!")[0][0] == "A"
+print("All checks passed")</code></pre></div></div>
+      </div>
+      <aside class="teacher-notes">Якщо учні отримують нечіткий текст-кандидат, це очікувано для простого частотного методу. Перевірка encrypt/decrypt із відомим ключем має бути точною.</aside>
     </section>
 
     <section class="slide" aria-labelledby="s16">
