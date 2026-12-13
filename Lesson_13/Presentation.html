@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff7ed">
+  <meta name="theme-color" content="#070b16">
   <title>Git і GitHub · Урок 13</title>
   <style>
     :root {
-      color-scheme: light;
-      --bg: #fff7ed;
-      --panel: #ffffff;
-      --text: #26324a;
-      --muted: #53627b;
-      --accent: #f97316;
-      --blue: #0e7490;
-      --green: #15803d;
-      --red: #be123c;
-      --border: #dbe3ef;
+      color-scheme: dark;
+      --bg: #070b16;
+      --panel: #10182a;
+      --panel-deep: #0a1020;
+      --text: #f1f5f9;
+      --muted: #c4cfdf;
+      --accent: #ffca65;
+      --blue: #38d9f5;
+      --green: #53e2ae;
+      --red: #ff829b;
+      --border: #27344a;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -26,9 +27,12 @@
       min-height: 100vh;
       color: var(--text);
       background:
-        radial-gradient(ellipse at 8% 8%, #fde68a 0, transparent 27rem),
-        radial-gradient(ellipse at 92% 80%, #bae6fd 0, transparent 30rem),
+        radial-gradient(ellipse at 8% 8%, #123040 0, transparent 27rem),
+        radial-gradient(ellipse at 92% 80%, #251738 0, transparent 30rem),
+        linear-gradient(#121a2a 1px, transparent 1px),
+        linear-gradient(90deg, #121a2a 1px, transparent 1px),
         var(--bg);
+      background-size: auto, auto, 32px 32px, 32px 32px, auto;
     }
     button { font: inherit; }
     button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
@@ -51,8 +55,8 @@
       border: 1px solid var(--border);
       border-radius: .75rem;
       color: var(--text);
-      background: white;
-      box-shadow: 0 2px 8px rgb(38 50 74 / 7%);
+      background: #172239;
+      box-shadow: 0 2px 8px rgb(0 0 0 / 22%);
       cursor: pointer;
     }
     .icon-button { padding: .55rem .85rem; }
@@ -67,10 +71,10 @@
       max-height: calc(100vh - 140px);
       overflow-y: auto;
       padding: clamp(1.25rem, 3.5vw, 2.75rem);
-      border: 1px solid #f2d6bd;
+      border: 1px solid var(--border);
       border-radius: 1.5rem;
-      background: linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(255 251 245 / 98%));
-      box-shadow: 0 20px 60px rgb(110 74 38 / 12%);
+      background: linear-gradient(145deg, rgb(16 24 42 / 98%), rgb(9 15 29 / 97%));
+      box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
       animation: appear .25s ease-out;
     }
     .slide.active { display: flex; flex-direction: column; justify-content: center; }
@@ -84,33 +88,33 @@
     strong { color: var(--text); }
     code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
     code { color: var(--accent); overflow-wrap: anywhere; }
-    pre { overflow-x: auto; margin: .65rem 0 0; padding: .8rem .95rem; border: 1px solid var(--border); border-radius: .85rem; color: #24324a; background: #f5f8fc; font-size: clamp(.72rem, 1.15vw, .9rem); line-height: 1.5; }
+    pre { overflow-x: auto; margin: .65rem 0 0; padding: .8rem .95rem; border: 1px solid var(--border); border-radius: .85rem; color: #d6e5f7; background: #080d18; font-size: clamp(.72rem, 1.15vw, .9rem); line-height: 1.5; }
     ul, ol { margin: .35rem 0 0; padding-left: 1.4rem; }
     .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
     .accent { color: var(--accent); }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
     .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .card { min-width: 0; padding: 1.15rem 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: linear-gradient(145deg, #fff, #f8fbff); box-shadow: 0 5px 18px rgb(38 50 74 / 5%); }
+    .card { min-width: 0; padding: 1.15rem 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: linear-gradient(145deg, #121b2d, #090f1d); box-shadow: 0 5px 18px rgb(0 0 0 / 16%); }
     .card p:last-child { margin-bottom: 0; }
-    .callout { margin-top: 1rem; padding: .85rem 1rem; border-left: 4px solid var(--accent); border-radius: 0 .8rem .8rem 0; color: #713f12; background: #fff3dc; font-size: 1rem; line-height: 1.5; }
+    .callout { margin-top: 1rem; padding: .85rem 1rem; border-left: 4px solid var(--accent); border-radius: 0 .8rem .8rem 0; color: #ffdf9a; background: #211b11; font-size: 1rem; line-height: 1.5; }
     .flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .65rem; margin: 1rem 0; }
-    .flow span { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .8rem; background: white; font-weight: 750; }
+    .flow span { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--panel); font-weight: 750; }
     .flow b { color: var(--accent); font-size: 1.25rem; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .9rem; }
-    table { width: 100%; border-collapse: collapse; background: white; text-align: left; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); text-align: left; }
     th, td { padding: .75rem; border-bottom: 1px solid var(--border); color: var(--muted); }
-    th { color: var(--blue); background: #f5f8fc; }
-    .teacher-notes { display: none; margin-top: 1rem; padding: .75rem 1rem; border: 1px dashed #c58b32; border-radius: .8rem; color: #713f12; background: #fff8e8; font-size: .9rem; line-height: 1.5; }
+    th { color: var(--blue); background: var(--panel-deep); }
+    .teacher-notes { display: none; margin-top: 1rem; padding: .75rem 1rem; border: 1px dashed #7b632f; border-radius: .8rem; color: #ffdfa0; background: #211b11; font-size: .9rem; line-height: 1.5; }
     body.show-notes .slide.active .teacher-notes { display: block; }
     .quiz-options { display: flex; flex-wrap: wrap; gap: .6rem; }
-    .quiz-options button { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .7rem; color: var(--text); background: white; cursor: pointer; }
+    .quiz-options button { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .7rem; color: var(--text); background: #172239; cursor: pointer; }
     .quiz-options button:hover { border-color: var(--accent); }
     .quiz-feedback { min-height: 1.5rem; margin-top: .6rem; font-weight: 700; }
     .quiz-feedback.correct { color: var(--green); }
     .quiz-feedback.incorrect { color: var(--red); }
     .progress-area { width: min(220px, 25vw); }
     .progress-label { margin-bottom: .3rem; color: var(--muted); font-size: .8rem; text-align: center; }
-    .progress-track { height: .45rem; overflow: hidden; border-radius: 99px; background: #e8edf5; }
+    .progress-track { height: .45rem; overflow: hidden; border-radius: 99px; background: #172238; }
     .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--accent), #fbbf24); transition: width .2s ease; }
     .hint { color: var(--muted); font-size: .8rem; }
     @media (max-width: 700px) {
