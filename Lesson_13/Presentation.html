@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff7ed">
+  <title>Git і GitHub · Урок 13</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fff7ed;
+      --panel: #ffffff;
+      --text: #26324a;
+      --muted: #53627b;
+      --accent: #f97316;
+      --blue: #0e7490;
+      --green: #15803d;
+      --red: #be123c;
+      --border: #dbe3ef;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 8% 8%, #fde68a 0, transparent 27rem),
+        radial-gradient(ellipse at 92% 80%, #bae6fd 0, transparent 30rem),
+        var(--bg);
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+    .topbar, .controls {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: .65rem; color: var(--blue); font-size: .9rem; font-weight: 800; letter-spacing: .04em; }
+    .brand-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: .65rem; color: white; background: var(--accent); }
+    .top-actions, .controls { display: flex; align-items: center; }
+    .top-actions { gap: .6rem; }
+    .icon-button, .nav-button {
+      min-height: 2.7rem;
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      color: var(--text);
+      background: white;
+      box-shadow: 0 2px 8px rgb(38 50 74 / 7%);
+      cursor: pointer;
+    }
+    .icon-button { padding: .55rem .85rem; }
+    .nav-button { padding: .65rem 1rem; }
+    .icon-button:hover, .nav-button:hover { border-color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    main { width: min(1180px, 100%); margin: auto; padding: 1rem 1.5rem 2rem; display: grid; align-items: center; }
+    .slide {
+      display: none;
+      width: 100%;
+      min-height: min(69vh, 690px);
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+      padding: clamp(1.25rem, 3.5vw, 2.75rem);
+      border: 1px solid #f2d6bd;
+      border-radius: 1.5rem;
+      background: linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(255 251 245 / 98%));
+      box-shadow: 0 20px 60px rgb(110 74 38 / 12%);
+      animation: appear .25s ease-out;
+    }
+    .slide.active { display: flex; flex-direction: column; justify-content: center; }
+    @keyframes appear { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { margin: 0 0 .8rem; color: var(--blue); font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 850px; margin-bottom: 1.25rem; font-size: clamp(2.6rem, 7vw, 5.8rem); line-height: 1.02; letter-spacing: -.045em; }
+    h2 { max-width: 900px; margin-bottom: 1.2rem; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.08; letter-spacing: -.03em; }
+    h3 { margin-bottom: .55rem; font-size: 1.18rem; }
+    p, li { color: var(--muted); font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.55; }
+    strong { color: var(--text); }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { color: var(--accent); overflow-wrap: anywhere; }
+    pre { overflow-x: auto; margin: .65rem 0 0; padding: .8rem .95rem; border: 1px solid var(--border); border-radius: .85rem; color: #24324a; background: #f5f8fc; font-size: clamp(.72rem, 1.15vw, .9rem); line-height: 1.5; }
+    ul, ol { margin: .35rem 0 0; padding-left: 1.4rem; }
+    .lead { max-width: 780px; font-size: clamp(1.2rem, 2.4vw, 1.7rem); }
+    .accent { color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { min-width: 0; padding: 1.15rem 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: linear-gradient(145deg, #fff, #f8fbff); box-shadow: 0 5px 18px rgb(38 50 74 / 5%); }
+    .card p:last-child { margin-bottom: 0; }
+    .callout { margin-top: 1rem; padding: .85rem 1rem; border-left: 4px solid var(--accent); border-radius: 0 .8rem .8rem 0; color: #713f12; background: #fff3dc; font-size: 1rem; line-height: 1.5; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .65rem; margin: 1rem 0; }
+    .flow span { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .8rem; background: white; font-weight: 750; }
+    .flow b { color: var(--accent); font-size: 1.25rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .9rem; }
+    table { width: 100%; border-collapse: collapse; background: white; text-align: left; }
+    th, td { padding: .75rem; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--blue); background: #f5f8fc; }
+    .teacher-notes { display: none; margin-top: 1rem; padding: .75rem 1rem; border: 1px dashed #c58b32; border-radius: .8rem; color: #713f12; background: #fff8e8; font-size: .9rem; line-height: 1.5; }
+    body.show-notes .slide.active .teacher-notes { display: block; }
+    .quiz-options { display: flex; flex-wrap: wrap; gap: .6rem; }
+    .quiz-options button { padding: .7rem .9rem; border: 1px solid var(--border); border-radius: .7rem; color: var(--text); background: white; cursor: pointer; }
+    .quiz-options button:hover { border-color: var(--accent); }
+    .quiz-feedback { min-height: 1.5rem; margin-top: .6rem; font-weight: 700; }
+    .quiz-feedback.correct { color: var(--green); }
+    .quiz-feedback.incorrect { color: var(--red); }
+    .progress-area { width: min(220px, 25vw); }
+    .progress-label { margin-bottom: .3rem; color: var(--muted); font-size: .8rem; text-align: center; }
+    .progress-track { height: .45rem; overflow: hidden; border-radius: 99px; background: #e8edf5; }
+    .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--accent), #fbbf24); transition: width .2s ease; }
+    .hint { color: var(--muted); font-size: .8rem; }
+    @media (max-width: 700px) {
+      .grid, .grid.three { grid-template-columns: 1fr; }
+      .topbar, .controls { padding: .8rem 1rem; }
+      main { padding: .5rem 1rem 1rem; }
+      .slide { max-height: calc(100vh - 130px); }
+      .hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">Py</span> PYTHON · УРОК 13</div>
+      <div class="top-actions">
+        <button class="icon-button" id="notes-toggle" type="button" aria-pressed="false">Нотатки викладача</button>
+      </div>
+    </header>
+
+    <main id="slides" aria-live="polite">
+      <section class="slide active" aria-labelledby="slide-1">
+        <p class="eyebrow">Git · GitHub · версії коду</p>
+        <h1 id="slide-1">Збережи свій код.<br> <span class="accent">Повернись у будь-який момент.</span></h1>
+        <p class="lead">Сьогодні навчимося зберігати історію Python-проєкту, ділитися ним на GitHub і працювати над новими ідеями без страху щось зламати.</p>
+        <div class="flow"><span>🧑‍💻 Код</span><b>→</b><span>📦 Git</span><b>→</b><span>🌐 GitHub</span></div>
+        <aside class="teacher-notes">Хук: запитайте, хто колись додавав до файлу назви «final», «final2», «точно_final». Git допомагає замінити ці копії історією змін.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-2">
+        <p class="eyebrow">Цілі уроку</p>
+        <h2 id="slide-2">Після уроку ти зможеш…</h2>
+        <div class="grid three">
+          <div class="card"><h3>🕰️ Зберігати версії</h3><p>Створити локальний Git-репозиторій і зафіксувати зміни комітами.</p></div>
+          <div class="card"><h3>🌍 Працювати з GitHub</h3><p>Під’єднати віддалений репозиторій, завантажити код і клонувати його.</p></div>
+          <div class="card"><h3>🌿 Експериментувати</h3><p>Створити окрему гілку, не змінюючи основну версію проєкту.</p></div>
+        </div>
+        <div class="callout"><strong>Фінальний результат:</strong> власний репозиторій з Python-грою Git Quest, README, тестами й охайною історією змін.</div>
+        <aside class="teacher-notes">Покажіть наприкінці уроку, що учні матимуть не лише слайди, а й готовий кодовий проєкт у папці Lesson_13/Project.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-3">
+        <p class="eyebrow">Навіщо контроль версій?</p>
+        <h2 id="slide-3">Уяви кнопку «скасувати вчора»</h2>
+        <div class="grid">
+          <div class="card"><h3>Без Git</h3><p><code>game.py</code>, <code>game_new.py</code>, <code>game_final_final.py</code> — і неясно, який файл останній.</p></div>
+          <div class="card"><h3>З Git</h3><p>Історія пояснює, що змінилося, коли й у якому коміті. Можна переглянути стару версію та відновити її.</p></div>
+        </div>
+        <div class="callout"><strong>Контроль версій</strong> — спосіб записувати історію змін проєкту й повертатися до потрібного стану.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-4">
+        <p class="eyebrow">Git не дорівнює GitHub</p>
+        <h2 id="slide-4">Двоє помічників — різні ролі</h2>
+        <div class="grid">
+          <div class="card"><h3 class="accent">Git</h3><p>Програма на комп’ютері. Відстежує зміни у файлах і зберігає історію у локальному репозиторії.</p><p><strong>Працює і без інтернету.</strong></p></div>
+          <div class="card"><h3>GitHub</h3><p>Вебсайт для зберігання Git-репозиторіїв онлайн, спільної роботи та перегляду коду.</p><p><strong>Один із сервісів для Git-проєктів.</strong></p></div>
+        </div>
+        <div class="callout">Аналогія: Git — це історія збережень у твоєму ноутбуці; GitHub — онлайн-полиця, де можна показати цю історію команді.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-5">
+        <p class="eyebrow">Основний маршрут</p>
+        <h2 id="slide-5">Три кроки до збереженого коміту</h2>
+        <div class="flow"><span>Робочі файли</span><b>→</b><span>Staging area</span><b>→</b><span>Commit</span></div>
+        <div class="grid three">
+          <div class="card"><h3>1 · Зміни</h3><p>Редагуєш файли проєкту — це робоча директорія.</p></div>
+          <div class="card"><h3>2 · Вибери</h3><p><code>git add</code> додає обрані зміни до підготовленого набору.</p></div>
+          <div class="card"><h3>3 · Зафіксуй</h3><p><code>git commit</code> зберігає підготовлений набір як версію в історії.</p></div>
+        </div>
+        <aside class="teacher-notes">Поясніть staging area як кошик: можна вибрати саме ті файли, що стосуються одного логічного кроку.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-6">
+        <p class="eyebrow">Словник Git</p>
+        <h2 id="slide-6">Репозиторій — проєкт разом з історією</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Термін</th><th>Просте пояснення</th></tr></thead>
+            <tbody>
+              <tr><td>Репозиторій (repo)</td><td>Файли проєкту та дані про їхні версії.</td></tr>
+              <tr><td>Коміт (commit)</td><td>Збережений набір змін із коротким повідомленням.</td></tr>
+              <tr><td>Гілка (branch)</td><td>Окрема лінія роботи над змінами.</td></tr>
+              <tr><td>Remote</td><td>Адреса віддаленої копії репозиторію, наприклад на GitHub.</td></tr>
+              <tr><td>README</td><td>Інструкція та опис проєкту, які бачать першими.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-7">
+        <p class="eyebrow">Підготовка комп’ютера</p>
+        <h2 id="slide-7">Перевір Git і налаштуй автора</h2>
+        <div class="grid">
+          <div class="card"><h3>1 · Перевір версію</h3><pre><code>git --version</code></pre><p>Якщо команда не знайдена, встанови Git із git-scm.com або попроси допомоги викладача.</p></div>
+          <div class="card"><h3>2 · Вкажи автора комітів</h3><pre><code>git config --global user.name "Твоє ім'я"
+git config --global user.email "твій_email@example.com"
+git config --global init.defaultBranch main</code></pre></div>
+        </div>
+        <div class="callout">Email автора може бути видимий у публічних комітах. Використовуй адресу, яку зручно показувати, або налаштуй приватний email GitHub.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-8">
+        <p class="eyebrow">Стартуємо локально</p>
+        <h2 id="slide-8">Створи репозиторій у папці проєкту</h2>
+        <pre><code>mkdir git-quest
+cd git-quest
+git init
+git status</code></pre>
+        <ul>
+          <li><code>git init</code> починає відстеження проєкту в поточній папці.</li>
+          <li><code>git status</code> показує гілку та незбережені зміни.</li>
+          <li>Коли бачиш <code>nothing to commit</code>, зараз немає нових змін для фіксації.</li>
+        </ul>
+        <div class="callout">Команди виконуй у консолі, відкритій саме в теці проєкту.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-9">
+        <p class="eyebrow">Підготуй зміни</p>
+        <h2 id="slide-9"><code>git add</code> — обери, що увійде у версію</h2>
+        <pre><code>git status
+git add README.md
+git status</code></pre>
+        <p>Після <code>git add</code> файл підготовлений до наступного коміту, але сам коміт ще не створений.</p>
+        <div class="grid">
+          <div class="card"><h3>Точково</h3><p><code>git add README.md</code> — додати один файл.</p></div>
+          <div class="card"><h3>Усі поточні зміни</h3><p><code>git add .</code> — додати все в поточній теці та її підтеках. Перед цим перевір <code>git status</code>.</p></div>
+        </div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-10">
+        <p class="eyebrow">Збережи версію</p>
+        <h2 id="slide-10">Коміт — зрозуміла точка в історії</h2>
+        <pre><code>git commit -m "Додаю опис Git Quest"
+git log --oneline</code></pre>
+        <ul>
+          <li>Повідомлення описує, що саме змінилося: «Додаю екран результату» краще за «зміни».</li>
+          <li>Коміт містить тільки те, що було підготовлено через <code>git add</code>.</li>
+          <li><code>git log --oneline</code> показує короткий список попередніх комітів.</li>
+        </ul>
+        <div class="callout"><strong>Ритм роботи:</strong> невеликі логічні зміни → перевірка → зрозумілий коміт.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-11">
+        <p class="eyebrow">Переглянь різницю</p>
+        <h2 id="slide-11">Побач, що змінилося до коміту</h2>
+        <pre><code>git diff
+git diff --staged</code></pre>
+        <div class="grid">
+          <div class="card"><h3><code>git diff</code></h3><p>Показує зміни у файлах, які ще не додані до staging area.</p></div>
+          <div class="card"><h3><code>git diff --staged</code></h3><p>Показує підготовлені зміни, які потраплять у наступний коміт.</p></div>
+        </div>
+        <p>Звичка переглядати різницю перед комітом допомагає помітити випадково додані файли або помилки.</p>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-12">
+        <p class="eyebrow">README.md</p>
+        <h2 id="slide-12">Поясни проєкт у Markdown</h2>
+        <p>Markdown — простий спосіб форматувати текст. GitHub відображає <code>README.md</code> на головній сторінці репозиторію.</p>
+        <pre><code># Git Quest
+
+Невелика Python-вікторина про Git.
+
+## Запуск
+python main.py
+
+## Перевірка
+python -m unittest -v</code></pre>
+        <p><code>#</code> — заголовок; <code>##</code> — підзаголовок; потрійні зворотні лапки створюють блок коду.</p>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-13">
+        <p class="eyebrow">Онлайн-копія</p>
+        <h2 id="slide-13">Під’єднай локальний проєкт до GitHub</h2>
+        <ol>
+          <li>Створи на GitHub новий порожній репозиторій без README та без файлів.</li>
+          <li>Скопіюй його HTTPS-адресу й виконай команди з теки проєкту.</li>
+        </ol>
+        <pre><code>git remote add origin https://github.com/USERNAME/git-quest.git
+git branch -M main
+git push -u origin main</code></pre>
+        <div class="callout"><code>origin</code> — звична назва віддаленого репозиторію; заміни <code>USERNAME</code> на своє ім’я користувача GitHub.</div>
+        <aside class="teacher-notes">Не просіть учнів надсилати пароль або токен. Авторизація GitHub відбувається через браузер або налаштований менеджер облікових даних.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-14">
+        <p class="eyebrow">Відправ і забери зміни</p>
+        <h2 id="slide-14">Push і pull — рух між комп’ютером та GitHub</h2>
+        <div class="grid">
+          <div class="card"><h3>⬆️ Push</h3><p>Надсилає твої коміти на віддалений репозиторій.</p><pre><code>git push</code></pre></div>
+          <div class="card"><h3>⬇️ Pull</h3><p>Завантажує нові коміти з віддаленої гілки й об’єднує їх із поточною.</p><pre><code>git pull</code></pre></div>
+        </div>
+        <div class="flow"><span>Локально: commit</span><b>→</b><span>push</span><b>→</b><span>GitHub</span></div>
+        <p>Після клонування або налаштування upstream Git знає, з якою віддаленою гілкою працювати.</p>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-15">
+        <p class="eyebrow">Почни з готового проєкту</p>
+        <h2 id="slide-15">Clone завантажує репозиторій уперше</h2>
+        <pre><code>git clone https://github.com/USERNAME/git-quest.git
+cd git-quest
+git status</code></pre>
+        <p>Клонування створює локальну копію разом з історією Git. Після цього для нових змін зазвичай використовують <code>git pull</code>.</p>
+        <div class="callout"><strong>clone</strong> — отримати репозиторій уперше. <strong>pull</strong> — оновити вже наявну локальну копію.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-16">
+        <p class="eyebrow">Файли, які не треба публікувати</p>
+        <h2 id="slide-16">Захисти секрети через <code>.gitignore</code></h2>
+        <pre><code># .gitignore
+__pycache__/
+.venv/
+venv/
+.env</code></pre>
+        <p>У <code>.gitignore</code> перелічують файли й теки, які Git не має додавати. Наприклад, локальне середовище Python та файл налаштувань із секретами.</p>
+        <div class="callout"><strong>Важливо:</strong> не зберігай паролі й токени в репозиторії. Додавання до <code>.gitignore</code> не прибирає файл, який Git вже почав відстежувати.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-17">
+        <p class="eyebrow">Безпечне експериментування</p>
+        <h2 id="slide-17">Гілка — паралельний варіант роботи</h2>
+        <pre><code>git branch
+git switch -c feature/new-question
+# зміни код, перевір його та створи коміт
+git switch main</code></pre>
+        <ul>
+          <li><code>git branch</code> показує локальні гілки.</li>
+          <li><code>git switch -c назва</code> створює нову гілку та переходить на неї.</li>
+          <li><code>git switch main</code> повертає до основної гілки.</li>
+        </ul>
+        <div class="callout">Гілка дає змогу спробувати нову функцію, не змінюючи основну версію проєкту.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-18">
+        <p class="eyebrow">Об’єднання роботи</p>
+        <h2 id="slide-18">Merge повертає готову функцію в main</h2>
+        <pre><code>git switch main
+git merge feature/new-question
+git push</code></pre>
+        <p>Merge додає зміни з однієї гілки до іншої. На GitHub команда часто створює Pull Request (PR): пропозицію переглянути й об’єднати зміни.</p>
+        <div class="flow"><span>Гілка-функція</span><b>→</b><span>Перевірка</span><b>→</b><span>Merge у main</span></div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-19">
+        <p class="eyebrow">Якщо Git повідомив про конфлікт</p>
+        <h2 id="slide-19">Конфлікт — це вибір між двома версіями</h2>
+        <ol>
+          <li>Не панікуй: Git не видалив історію.</li>
+          <li>Відкрий файл із конфліктом і знайди позначки <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>.</li>
+          <li>Вибери або поєднай потрібний текст і прибери службові позначки.</li>
+          <li>Перевір програму, потім виконай <code>git add</code> та <code>git commit</code>.</li>
+        </ol>
+        <div class="callout">Якщо не впевнений — зупинись і попроси напарника або викладача переглянути файл перед фіксацією.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-20">
+        <p class="eyebrow">Python-приклад для перевірки</p>
+        <h2 id="slide-20">Git Quest — гра-вікторина про Git</h2>
+        <p>Ось функція з проєкту. Вона перевіряє, чи збігається введений номер відповіді з правильною відповіддю.</p>
+        <pre><code>def is_correct_answer(answer: str, correct_option: int) -&gt; bool:
+    try:
+        selected = int(answer)
+    except ValueError:
+        return False
+    return selected == correct_option
+
+print(is_correct_answer("2", 2))  # True
+print(is_correct_answer("abc", 2))  # False</code></pre>
+        <p>Запусти повну гру командою <code>python main.py</code>, а перевірки — командою <code>python -m unittest -v</code>.</p>
+        <aside class="teacher-notes">Якщо учні ще не проходили обробку винятків, згадайте, що int("abc") не працює, тому ValueError перетворює некоректне введення на безпечну відповідь False.</aside>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-21">
+        <p class="eyebrow">Практика: свій репозиторій</p>
+        <h2 id="slide-21">Опублікуй Git Quest на GitHub</h2>
+        <ol>
+          <li>Відкрий папку <code>Lesson_13/Project</code> у редакторі та запусти гру і тести.</li>
+          <li>Створи в цій папці локальний репозиторій: <code>git init</code>.</li>
+          <li>Переглянь <code>git status</code>; додай файли через <code>git add .</code>.</li>
+          <li>Створи перший коміт і перевір історію командою <code>git log --oneline</code>.</li>
+          <li>Створи порожній GitHub-репозиторій, під’єднай його як <code>origin</code> і виконай <code>git push -u origin main</code>.</li>
+        </ol>
+        <div class="callout">Для наступної функції створи гілку, наприклад <code>feature/score-message</code>, внеси зміну, перевір її, закоміть і відправ на GitHub.</div>
+      </section>
+
+      <section class="slide" aria-labelledby="slide-22">
+        <p class="eyebrow">Мініперевірка</p>
+        <h2 id="slide-22">Яка команда потрібна?</h2>
+        <p>Ти відредагував <code>main.py</code> і хочеш побачити зміни, які ще не додані до staging area. Що введеш?</p>
+        <div class="quiz-options" data-answer="diff" data-explanation="git diff показує незастейджені зміни.">
+          <button type="button" data-choice="commit">git commit</button>
+          <button type="button" data-choice="diff">git diff</button>
+          <button type="button" data-choice="push">git push</button>
+        </div>
+        <p class="quiz-feedback" aria-live="polite"></p>
+        <div class="callout"><strong>Квиток на вихід:</strong> назви різницю між Git і GitHub; запиши послідовність add → commit → push; наведи приклад, який варто додати у .gitignore.</div>
+        <aside class="teacher-notes">Коли учні відповідають, попросіть пояснити не лише назву команди, а й який саме стан файлів вона переглядає або змінює.</aside>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <button class="nav-button" id="previous" type="button" aria-label="Попередній слайд">← Назад</button>
+      <div class="progress-area">
+        <div class="progress-label" id="progress-label">Слайд 1</div>
+        <div class="progress-track" role="progressbar" aria-label="Прогрес презентації" aria-valuemin="1" aria-valuemax="22" aria-valuenow="1">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+      <span class="hint">Клавіші ← → · Home · End</span>
+      <button class="nav-button" id="next" type="button" aria-label="Наступний слайд">Далі →</button>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const previous = document.querySelector("#previous");
+      const next = document.querySelector("#next");
+      const progressLabel = document.querySelector("#progress-label");
+      const progressBar = document.querySelector('[role="progressbar"]');
+      const progressFill = document.querySelector("#progress-fill");
+      const notesToggle = document.querySelector("#notes-toggle");
+      let current = 0;
+      progressBar.setAttribute("aria-valuemax", String(slides.length));
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, position) => {
+          slide.classList.toggle("active", position === current);
+          slide.setAttribute("aria-hidden", position === current ? "false" : "true");
+        });
+        progressLabel.textContent = `Слайд ${current + 1} з ${slides.length}`;
+        progressBar.setAttribute("aria-valuenow", String(current + 1));
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+        document.title = `${slides[current].querySelector("h1, h2").textContent.trim()} · Урок 13`;
+      }
+
+      previous.addEventListener("click", () => showSlide(current - 1));
+      next.addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", () => {
+        const visible = document.body.classList.toggle("show-notes");
+        notesToggle.setAttribute("aria-pressed", String(visible));
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") showSlide(current + 1);
+        if (event.key === "ArrowLeft" || event.key === "PageUp") showSlide(current - 1);
+        if (event.key === "Home") showSlide(0);
+        if (event.key === "End") showSlide(slides.length - 1);
+      });
+      document.querySelectorAll(".quiz-options").forEach((quiz) => {
+        const feedback = quiz.parentElement.querySelector(".quiz-feedback");
+        quiz.querySelectorAll("button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const correct = button.dataset.choice === quiz.dataset.answer;
+            feedback.textContent = correct
+              ? `Так! ${quiz.dataset.explanation}`
+              : `Спробуй ще раз. Підказка: ${quiz.dataset.explanation}`;
+            feedback.className = `quiz-feedback ${correct ? "correct" : "incorrect"}`;
+          });
+        });
+      });
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>
